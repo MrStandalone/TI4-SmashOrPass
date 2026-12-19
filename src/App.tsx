@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   ActionIcon, Alert, Anchor, Avatar, Badge, Button, Card, Center, Checkbox, Container,
-  Divider, Group, Kbd, Modal, Paper, Progress, SimpleGrid, Stack, Text, TextInput, Title, UnstyledButton,
+  Group, Kbd, Modal, Paper, Progress, SimpleGrid, Stack, Text, TextInput, Title, UnstyledButton,
   useComputedColorScheme, useMantineColorScheme,
 } from '@mantine/core';
 import {
-  IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconMoon, IconPlus, IconSun, IconThumbDown, IconTrash,
+  IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconMoon, IconPlus, IconSparkles, IconSun, IconThumbDown, IconTrash,
 } from '@tabler/icons-react';
 import { expansionNames, factionById, factions, type Expansion, type Faction, wikiUrl } from './factions';
 import { canPass, createSession, factionChoiceHistory, finalRoundComplete, loadSessions, nextFactionId, recordFinalChoice, recordInitialChoice, remainingFinalists, startFinalRound, STORAGE_KEY, type Choice, type Session } from './sessions';
@@ -163,11 +163,12 @@ function App() {
       <header className="app-header">
         <Container size="md">
           <Group justify="space-between" py="md">
-            <UnstyledButton onClick={() => { setSelectedId(null); setReview(false); }} aria-label="Go to home">
-              <Text fw={700}>TI4 Smash or Pass</Text>
+            <UnstyledButton className="brand" onClick={() => { setSelectedId(null); setReview(false); }} aria-label="Twilight Bachelorette - go to home">
+              <span className="brand-mark"><IconHeart size={20} stroke={1.7} /></span>
+              <span className="brand-name">Twilight <strong>Bachelorette</strong><small>An unofficial TI4 experience</small></span>
             </UnstyledButton>
-            <Group gap="sm">
-              <Text size="sm" c="dimmed">Saved locally</Text>
+            <Group gap="sm" className="header-controls">
+              <Text size="sm" c="dimmed" className="local-label">Saved on this device</Text>
               <Button variant="default" size="xs" onClick={toggleColorScheme} leftSection={colorScheme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}>
                 {colorScheme === 'dark' ? 'Light mode' : 'Dark mode'}
               </Button>
@@ -180,21 +181,33 @@ function App() {
         {storageError && <Alert color="red" title="Local storage unavailable" mb="xl">{storageError}</Alert>}
         {!active ? (
           <Stack gap="xl">
-            <div>
-              <Title order={1}>Twilight Imperium: Smash or Pass</Title>
-              <Text c="dimmed" mt="xs">Make your choices for each faction and review them later.</Text>
-              <Button mt="md" leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)} disabled={!!storageError}>Start a new session</Button>
-            </div>
-            <Divider />
-            <section>
+            <section className="hero">
+              <div className="hero-copy">
+                <Text className="eyebrow"><span /> Desire meets diplomacy</Text>
+                <Title order={1}>Twilight <em>Bachelorette.</em></Title>
+                <Text className="hero-description">The galaxy is full of possibilities. Find your cosmic crushes, follow the chemistry, and decide who makes your final three.</Text>
+                <Button className="romance-button" size="md" leftSection={<IconHeart size={18} />} rightSection={<IconArrowRight size={17} />} onClick={() => setCreating(true)} disabled={!!storageError}>Start a new session</Button>
+                <Text className="hero-note"><IconSparkles size={15} /> No accounts. No judgment. Just attraction.</Text>
+              </div>
+              <div className="hero-art" aria-hidden="true">
+                <div className="hero-orbit orbit-outer" /><div className="hero-orbit orbit-inner" />
+                <span className="hero-star star-one">✦</span><span className="hero-star star-two">✧</span>
+                <div className="planet"><div className="planet-inner"><IconHeart size={72} stroke={1.1} /></div></div>
+                <span className="floating-label label-top">Cosmic chemistry</span>
+                <span className="floating-label label-bottom"><IconHeart size={13} fill="currentColor" /> It's getting hot in here</span>
+              </div>
+            </section>
+            <section className="sessions-section">
               <Group justify="space-between" mb="md">
-                <Title order={2}>Your sessions</Title>
+                <div><Text className="eyebrow muted"><span /> Your little black book</Text><Title order={2} mt="xs">Your sessions</Title><Text size="sm" c="dimmed" mt={4}>Pick up where the sparks left off.</Text></div>
                 {sessions.length > 0 && <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)} disabled={!!storageError}>New session</Button>}
               </Group>
               {sessions.length === 0 ? (
-                <Paper withBorder p="lg">
-                  <Text fw={500}>No sessions yet</Text>
-                  <Text size="sm" c="dimmed" mt="xs">Start a session to make your first choices.</Text>
+                <Paper withBorder p="xl" className="empty-state">
+                  <span className="empty-icon"><IconSparkles size={25} stroke={1.4} /></span>
+                  <Title order={3}>A galaxy of potential crushes</Title>
+                  <Text size="sm" c="dimmed" mt="xs">No sessions yet. It's time to meet your matches.</Text>
+                  <Button variant="subtle" mt="sm" rightSection={<IconArrowRight size={16} />} onClick={() => setCreating(true)} disabled={!!storageError}>Start your first session</Button>
                 </Paper>
               ) : (
                 <Stack gap="sm">{sessions.map((session) => {
@@ -204,7 +217,7 @@ function App() {
                   const roundDone = session.finalRound ? Object.keys(session.finalRound.choices).length : 0;
                   const progressDone = finalInProgress ? roundDone : done;
                   const progressTotal = finalInProgress && session.finalRound ? session.finalRound.queue.length : session.queue.length;
-                  return <Paper withBorder p="md" key={session.id}>
+                  return <Paper withBorder p="md" className="session-card" key={session.id}>
                     <Group justify="space-between" wrap="nowrap">
                       <UnstyledButton className="session-open" onClick={() => { setSelectedId(session.id); setReview(isDone && !session.finalRound); }}>
                         <Group gap="xs">
@@ -213,7 +226,7 @@ function App() {
                         </Group>
                         <Text size="sm" c="dimmed" mt={4}>{new Date(session.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })} · {session.expansions.map((expansion) => expansionNames[expansion]).join(', ')}</Text>
                         <Text size="sm" c="dimmed" mt="xs">{finalInProgress && `Round ${session.finalRound?.round} · `}{progressDone} / {progressTotal} factions</Text>
-                        <Progress value={progressDone / progressTotal * 100} size="sm" mt={4} />
+                        <Progress value={progressDone / progressTotal * 100} color="pink" size="sm" mt={4} />
                       </UnstyledButton>
                       <ActionIcon variant="subtle" color="gray" aria-label={`Delete ${session.name}`} onClick={() => setDeleteId(session.id)}><IconTrash size={18} /></ActionIcon>
                     </Group>
@@ -227,8 +240,9 @@ function App() {
             <div>
               <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={() => { setSelectedId(null); setReview(false); }}>All sessions</Button>
             </div>
-            <Group justify="space-between" align="end">
+            <Group justify="space-between" align="end" className="game-heading">
               <div>
+                <Text className="eyebrow"><span /> {victory ? 'The stars have aligned' : showReview ? 'The chemistry report' : 'Let the sparks fly'}</Text>
                 <Title order={1}>{victory ? 'Your final three' : showReview ? 'Your choices' : 'Make your choice'}</Title>
                 <Text c="dimmed" mt="xs">{active.name} · {active.expansions.map((expansion) => expansionNames[expansion]).join(' + ')}</Text>
                 {finalRound && !victory && <Text c="dimmed" mt="xs">Round {finalRound.round} · {finalists.length} candidates remaining</Text>}
@@ -241,15 +255,15 @@ function App() {
                 <Text size="sm" fw={500}>Progress</Text>
                 <Text size="sm" c="dimmed">{completed} / {total} factions</Text>
               </Group>
-              <Progress value={completed / total * 100} size="sm" />
+              <Progress value={completed / total * 100} color="pink" size="sm" />
             </div>}
             {victory ? (
               <Stack gap="md">
-                <Text>These three factions made it to the end!</Text>
+                <Text>Three cosmic crushes. One very lucky galaxy.</Text>
                 <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
                   {finalists.map((id) => {
                     const faction = factionById[id];
-                    return <Card withBorder padding="md" key={id}>
+                    return <Card withBorder padding="md" className="winner-card" key={id}>
                       <Card.Section><FactionArtwork faction={faction} /></Card.Section>
                       <Text size="sm" c="dimmed" mt="md">{expansionNames[faction.expansion]}</Text>
                       <Title order={3} mt="xs">{faction.name}</Title>
@@ -298,13 +312,15 @@ function App() {
                 </Group>
               </Stack>
             ) : current && (
-              <Stack align="center" gap="md">
+              <Stack align="center" gap="md" className="play-area">
+                <div className="side-hint left-hint" aria-hidden="true"><span><IconThumbDown size={20} /></span>Swipe left<strong>Pass</strong></div>
+                <div className="side-hint right-hint" aria-hidden="true"><span><IconHeart size={20} /></span>Swipe right<strong>Smash</strong></div>
                 <div className={`faction-card${dragOffset !== null ? ' is-dragging' : ''}${pendingChoice ? ` is-${pendingChoice}` : ''}`} style={{ transform: `translateX(${dragTranslation(dragOffset?.x ?? 0)}px) rotate(${dragRotation(dragOffset?.x ?? 0)}deg) scale(${dragOffset ? 1.02 : 1})` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
                   <Card withBorder padding="md" className="faction-card-content">
                     <Card.Section><FactionArtwork key={current.id} faction={current} /></Card.Section>
-                    <Text size="sm" c="dimmed" mt="md">{expansionNames[current.expansion]} · Faction {completed + 1} of {total}</Text>
-                    <Title order={2} mt="xs">{current.name}</Title>
-                    <Anchor href={wikiUrl(current.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
+                    <Text className="faction-category" mt="md">{expansionNames[current.expansion]} · Faction {completed + 1} of {total}</Text>
+                    <Title order={2} mt="xs" className="faction-name">{current.name}</Title>
+                    <Anchor className="faction-link" href={wikiUrl(current.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Get to know them <IconExternalLink size={14} /></Anchor>
                     <Group grow mt="lg">
                       <Button variant="default" leftSection={<IconThumbDown size={18} />} onClick={() => choose('pass')} disabled={!!storageError || !canChoosePass}>Pass</Button>
                       <Button color="green" leftSection={<IconHeart size={18} />} onClick={() => choose('smash')} disabled={!!storageError}>Smash</Button>
@@ -330,11 +346,12 @@ function App() {
       </Container>
 
       <footer className="app-footer">
-        <Container size="md" py="md"><Text size="sm" c="dimmed">Unofficial fan project · Not affiliated with Fantasy Flight Games</Text></Container>
+        <Container size="md" py="md"><Group justify="space-between" gap="xs"><Text className="footer-brand">✦ Twilight Bachelorette</Text><Text size="xs" c="dimmed">Unofficial fan project · Not affiliated with Fantasy Flight Games</Text></Group></Container>
       </footer>
 
       <Modal opened={creating} onClose={() => setCreating(false)} title="Start a new session" centered>
         <Stack>
+          <Text size="sm" c="dimmed">Set the mood, choose your factions, and see who catches your eye.</Text>
           <TextInput label="Session name" placeholder="e.g. Galactic game night" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={60} />
           <div>
             <Text fw={500} size="sm" mb="xs">Choose your factions</Text>
