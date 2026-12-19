@@ -1,35 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
-  ActionIcon, Alert, Badge, Button, Checkbox, Group, Modal, Progress, TextInput,
+  ActionIcon, Alert, Anchor, Avatar, Badge, Button, Card, Center, Checkbox, Container,
+  Divider, Group, Kbd, Modal, Paper, Progress, Stack, Text, TextInput, Title, UnstyledButton,
 } from '@mantine/core';
 import {
-  IconArrowDownLeft, IconArrowLeft, IconArrowRight, IconArrowUpRight,
-  IconCheck, IconChevronRight, IconCircleCheck, IconExternalLink, IconHeart,
-  IconPlus, IconSparkles, IconTrash, IconX,
+  IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconPlus, IconTrash, IconX,
 } from '@tabler/icons-react';
 import { expansionNames, factionById, factions, type Expansion, type Faction, wikiUrl } from './factions';
 import { createSession, loadSessions, nextFactionId, STORAGE_KEY, type Choice, type Session } from './sessions';
+import { dragChoice, dragRotation } from './swipe';
 
-function dragChoice(x: number, y: number): Choice | null {
-  return Math.abs(x) > 65 && Math.abs(x) > Math.abs(y) ? (x > 0 ? 'smash' : 'pass') : null;
-}
-
-function Emblem({ faction, small = false }: { faction: Faction; small?: boolean }) {
+function FactionAvatar({ faction, size = 'md' }: { faction: Faction; size?: 'md' | 'xl' }) {
   const initials = faction.name.replace(/^The /, '').split(/[\s-]+/).filter((part) => !['of', 'the'].includes(part.toLowerCase())).map((part) => part[0]).slice(0, 3).join('');
-  return (
-    <div className={`emblem ${small ? 'emblem-small' : ''}`} style={{ '--faction-color': faction.color } as CSSProperties} role="img" aria-label={`Abstract emblem for ${faction.name}`}>
-      <div className="emblem-stars" />
-      <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-      <div className="emblem-center"><span>{initials}</span></div>
-      {!small && <><span className="emblem-coordinate top">✦ &nbsp; FACTION ARCHIVE &nbsp; ✦</span><span className="emblem-coordinate bottom">TWILIGHT IMPERIUM · IV</span></>}
-    </div>
-  );
+  return <Avatar size={size} radius="sm" color="gray" aria-label={`Initials for ${faction.name}`}>{initials}</Avatar>;
 }
 
 function FactionArtwork({ faction }: { faction: Faction }) {
   const [failed, setFailed] = useState(false);
   if (!faction.image || failed) {
-    return <><Emblem faction={faction} /><div className="artwork-unavailable">ARTWORK UNAVAILABLE</div></>;
+    return <Center className="artwork-placeholder"><Stack align="center" gap="xs"><FactionAvatar faction={faction} size="xl" /><Text c="dimmed" size="sm">Artwork unavailable</Text></Stack></Center>;
   }
   return <img className="faction-artwork" src={faction.image} alt={`${faction.name} faction artwork`} draggable={false} onError={() => setFailed(true)} />;
 }
@@ -133,116 +122,142 @@ function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <button className="brand" onClick={() => { setSelectedId(null); setReview(false); }} aria-label="Go to home">
-          <span className="brand-mark"><IconSparkles size={20} stroke={1.6} /></span>
-          <span>THE GALACTIC <strong>GAVEL</strong><small>AN UNOFFICIAL TI4 EXPERIENCE</small></span>
-        </button>
-        <div className="topbar-right"><span className="live-dot" /> YOUR GALAXY, YOUR RULES <span className="top-divider" /><span className="local-label">✦ &nbsp; SAVED LOCALLY</span></div>
+      <header className="app-header">
+        <Container size="md">
+          <Group justify="space-between" py="md">
+            <UnstyledButton onClick={() => { setSelectedId(null); setReview(false); }} aria-label="Go to home">
+              <Text fw={700}>TI4 Smash or Pass</Text>
+            </UnstyledButton>
+            <Text size="sm" c="dimmed">Saved locally</Text>
+          </Group>
+        </Container>
       </header>
 
-      <main className="main-container">
+      <Container size="md" component="main" className="main-content" py="xl">
         {storageError && <Alert color="red" title="Local storage unavailable" mb="xl">{storageError}</Alert>}
         {!active ? (
-          <>
-            <section className="hero">
-              <div className="hero-copy">
-                <div className="eyebrow"><span /> THE ULTIMATE FACTION FACE-OFF</div>
-                <h1>Choose your <em>allies.</em><br />Judge the <em>galaxy.</em></h1>
-                <p>Some alliances are written in the stars. Others? Best left in the gravity rift. It’s time to make the hard calls.</p>
-                <Button className="primary-button" size="md" leftSection={<IconPlus size={19} />} rightSection={<IconArrowRight size={17} />} onClick={() => setCreating(true)} disabled={!!storageError}>Start a new session</Button>
-                <div className="hero-note"><IconSparkles size={15} /> NO ACCOUNTS. NO JUDGMENT. JUST VIBES.</div>
-              </div>
-              <div className="hero-art" aria-hidden="true">
-                <div className="hero-orbit orbit-a" /><div className="hero-orbit orbit-b" />
-                <span className="hero-star star-a">✦</span><span className="hero-star star-b">✧</span><span className="hero-star star-c">✦</span>
-                <div className="planet"><div className="planet-inner">✦</div></div>
-                <div className="floating-label label-top">✧ &nbsp; COSMIC COMPATIBILITY</div>
-                <div className="floating-label label-bottom"><IconHeart size={15} fill="currentColor" /> &nbsp; IT’S COMPLICATED</div>
-              </div>
-              <div className="hero-index">01 / YOUR GALAXY AWAITS</div>
-            </section>
-
-            <section className="sessions-section">
-              <div className="section-heading">
-                <div><div className="eyebrow muted"><span /> YOUR PERSONAL ARCHIVE</div><h2>Your sessions <span className="session-count">{sessions.length.toString().padStart(2, '0')}</span></h2><p>Pick up where you left off, or revisit your choices.</p></div>
-                {sessions.length > 0 && <Button variant="subtle" color="gray" leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)} disabled={!!storageError}>New session</Button>}
-              </div>
+          <Stack gap="xl">
+            <div>
+              <Title order={1}>Twilight Imperium: Smash or Pass</Title>
+              <Text c="dimmed" mt="xs">Make your choices for each faction and review them later.</Text>
+              <Button mt="md" leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)} disabled={!!storageError}>Start a new session</Button>
+            </div>
+            <Divider />
+            <section>
+              <Group justify="space-between" mb="md">
+                <Title order={2}>Your sessions</Title>
+                {sessions.length > 0 && <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)} disabled={!!storageError}>New session</Button>}
+              </Group>
               {sessions.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-icon"><IconSparkles size={25} stroke={1.3} /></div>
-                  <h3>A universe of possibilities</h3>
-                  <p>No sessions yet. Gather your courage and start making some very important diplomatic decisions.</p>
-                  <button className="text-link" onClick={() => setCreating(true)} disabled={!!storageError}>START YOUR FIRST SESSION <IconArrowRight size={15} /></button>
-                </div>
+                <Paper withBorder p="lg">
+                  <Text fw={500}>No sessions yet</Text>
+                  <Text size="sm" c="dimmed" mt="xs">Start a session to make your first choices.</Text>
+                </Paper>
               ) : (
-                <div className="session-list">{sessions.map((session) => {
+                <Stack gap="sm">{sessions.map((session) => {
                   const done = Object.keys(session.choices).length;
                   const isDone = done === session.queue.length;
-                  return <div className="session-row" key={session.id}>
-                    <div className="session-icon">{isDone ? <IconCircleCheck size={23} /> : <IconSparkles size={23} />}</div>
-                    <button className="session-info" onClick={() => { setSelectedId(session.id); setReview(isDone); }}>
-                      <span className="session-title">{session.name} <Badge variant="light" color={isDone ? 'teal' : 'orange'} size="xs">{isDone ? 'COMPLETED' : 'IN PROGRESS'}</Badge></span>
-                      <span>{new Date(session.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })} &nbsp;·&nbsp; {session.expansions.map((expansion) => expansionNames[expansion]).join(', ')}</span>
-                    </button>
-                    <div className="row-progress"><span>{done} / {session.queue.length} factions</span><Progress value={done / session.queue.length * 100} color="orange" size={4} /></div>
-                    <ActionIcon variant="subtle" color="gray" aria-label={`Delete ${session.name}`} onClick={() => setDeleteId(session.id)}><IconTrash size={17} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="gray" aria-label={`${isDone ? 'Review' : 'Resume'} ${session.name}`} onClick={() => { setSelectedId(session.id); setReview(isDone); }}><IconChevronRight size={20} /></ActionIcon>
-                  </div>;
-                })}</div>
+                  return <Paper withBorder p="md" key={session.id}>
+                    <Group justify="space-between" wrap="nowrap">
+                      <UnstyledButton className="session-open" onClick={() => { setSelectedId(session.id); setReview(isDone); }}>
+                        <Group gap="xs">
+                          <Text fw={600}>{session.name}</Text>
+                          <Badge variant="light" color={isDone ? 'teal' : 'blue'}>{isDone ? 'Completed' : 'In progress'}</Badge>
+                        </Group>
+                        <Text size="sm" c="dimmed" mt={4}>{new Date(session.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })} · {session.expansions.map((expansion) => expansionNames[expansion]).join(', ')}</Text>
+                        <Text size="sm" c="dimmed" mt="xs">{done} / {session.queue.length} factions</Text>
+                        <Progress value={done / session.queue.length * 100} size="sm" mt={4} />
+                      </UnstyledButton>
+                      <ActionIcon variant="subtle" color="gray" aria-label={`Delete ${session.name}`} onClick={() => setDeleteId(session.id)}><IconTrash size={18} /></ActionIcon>
+                    </Group>
+                  </Paper>;
+                })}</Stack>
               )}
             </section>
-          </>
+          </Stack>
         ) : (
-          <section className="game">
-            <button className="back-link" onClick={() => { setSelectedId(null); setReview(false); }}><IconArrowLeft size={16} /> ALL SESSIONS</button>
-            <div className="game-heading">
-              <div><div className="eyebrow"><span /> {review || finished ? 'THE RESULTS ARE IN' : 'THE GALAXY IS WAITING'}</div><h1>{review || finished ? <>Your cosmic <em>verdict.</em></> : <>Make your <em>choice.</em></>}</h1><p>{active.name} <span>·</span> {active.expansions.map((expansion) => expansionNames[expansion]).join(' + ')}</p></div>
-              {!finished && <Button variant="subtle" color="gray" onClick={() => setReview(!review)}>{review ? 'Back to choices' : 'Review choices'} <IconArrowRight size={16} /></Button>}
+          <Stack gap="lg">
+            <div>
+              <Button variant="subtle" leftSection={<IconArrowLeft size={16} />} onClick={() => { setSelectedId(null); setReview(false); }}>All sessions</Button>
             </div>
-            <div className="progress-header"><span>YOUR PROGRESS</span><strong>{completed} <span>/ {active.queue.length} FACTIONS</span></strong></div>
-            <Progress value={completed / active.queue.length * 100} color="orange" size={5} className="game-progress" />
+            <Group justify="space-between" align="end">
+              <div>
+                <Title order={1}>{review || finished ? 'Your choices' : 'Make your choice'}</Title>
+                <Text c="dimmed" mt="xs">{active.name} · {active.expansions.map((expansion) => expansionNames[expansion]).join(' + ')}</Text>
+              </div>
+              {!finished && <Button variant="default" onClick={() => setReview(!review)}>{review ? 'Back to choices' : 'Review choices'}</Button>}
+            </Group>
+            <div>
+              <Group justify="space-between" mb="xs">
+                <Text size="sm" fw={500}>Progress</Text>
+                <Text size="sm" c="dimmed">{completed} / {active.queue.length} factions</Text>
+              </Group>
+              <Progress value={completed / active.queue.length * 100} size="sm" />
+            </div>
             {review || finished ? (
-              <div className="review-area">
-                <div className="result-summary"><div><IconHeart size={20} /><strong>{Object.values(active.choices).filter((choice) => choice === 'smash').length}</strong><span>SMASHED</span></div><div><IconX size={20} /><strong>{Object.values(active.choices).filter((choice) => choice === 'pass').length}</strong><span>PASSED</span></div><div><IconSparkles size={20} /><strong>{active.queue.length - completed}</strong><span>REMAINING</span></div></div>
-                {completed === 0 ? <div className="empty-state compact"><h3>No choices yet</h3><p>Your verdicts will appear here as you go.</p></div> : <div className="result-list">{active.queue.filter((id) => active.choices[id]).map((id) => {
-                  const faction = factionById[id];
-                  const choice = active.choices[id];
-                  return <div className="result-row" key={id}><Emblem faction={faction} small /><div className="result-name"><strong>{faction.name}</strong><span>{expansionNames[faction.expansion]}</span></div><Badge color={choice === 'smash' ? 'orange' : 'gray'} variant="light" leftSection={choice === 'smash' ? <IconHeart size={11} /> : <IconX size={11} />}>{choice}</Badge><a href={wikiUrl(faction.name)} target="_blank" rel="noreferrer" aria-label={`Read about ${faction.name} on the wiki`}><IconExternalLink size={17} /></a></div>;
-                })}</div>}
-                {!finished && <Button className="primary-button" onClick={() => setReview(false)} rightSection={<IconArrowRight size={16} />}>Continue session</Button>}
-                {finished && <Button variant="outline" color="gray" onClick={() => { setSelectedId(null); setReview(false); }}>Back to sessions</Button>}
-              </div>
-            ) : current && (
-              <div className="play-area">
-                <div className="side-hint left-hint"><span><IconArrowDownLeft size={20} /></span> SWIPE LEFT <strong>PASS</strong></div>
-                <div className={`faction-card${dragOffset !== null ? ' is-dragging' : ''}`} style={{ transform: `translateX(${dragOffset?.x ?? 0}px) scale(${dragOffset ? 1.02 : 1})` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
-                  <div className="card-topline"><span>FACTION FILE &nbsp; / &nbsp; {String(completed + 1).padStart(2, '0')}</span><span>✦ &nbsp; CLASSIFIED</span></div>
-                  {dragOffset && <div className={`drag-indicator${pendingChoice ? ` ${pendingChoice}` : ''}`}>{pendingChoice ? `RELEASE TO ${pendingChoice.toUpperCase()}` : 'DRAG LEFT OR RIGHT'}</div>}
-                  <div className="swipe-target"><FactionArtwork key={current.id} faction={current} /></div>
-                  <div className="card-details"><div className="faction-category"><span /> {expansionNames[current.expansion].toUpperCase()} &nbsp; / &nbsp; FACTION {String(completed + 1).padStart(2, '0')}</div><h2>{current.name}</h2><a href={wikiUrl(current.name)} target="_blank" rel="noreferrer">GET TO KNOW THEM <IconArrowUpRight size={14} /></a></div>
-                  <div className="card-actions"><button className="choice-button pass" onClick={() => choose('pass')} disabled={!!storageError}><IconX size={22} /> PASS</button><button className="choice-button smash" onClick={() => choose('smash')} disabled={!!storageError}><IconHeart size={20} /> SMASH</button></div>
+              <Stack gap="md">
+                <Group gap="md">
+                  <Badge color="pink" variant="light" size="lg">{Object.values(active.choices).filter((choice) => choice === 'smash').length} smashed</Badge>
+                  <Badge color="gray" variant="light" size="lg">{Object.values(active.choices).filter((choice) => choice === 'pass').length} passed</Badge>
+                  <Badge color="blue" variant="light" size="lg">{active.queue.length - completed} remaining</Badge>
+                </Group>
+                {completed === 0 ? <Paper withBorder p="md"><Text c="dimmed">No choices yet.</Text></Paper> : (
+                  <Stack gap="xs">{active.queue.filter((id) => active.choices[id]).map((id) => {
+                    const faction = factionById[id];
+                    const choice = active.choices[id];
+                    return <Paper withBorder p="sm" key={id}>
+                      <Group wrap="nowrap">
+                        <FactionAvatar faction={faction} />
+                        <div className="result-name"><Text fw={500}>{faction.name}</Text><Text size="sm" c="dimmed">{expansionNames[faction.expansion]}</Text></div>
+                        <Badge color={choice === 'smash' ? 'pink' : 'gray'} variant="light">{choice}</Badge>
+                        <ActionIcon component="a" href={wikiUrl(faction.name)} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label={`Read about ${faction.name} on the wiki`}><IconExternalLink size={17} /></ActionIcon>
+                      </Group>
+                    </Paper>;
+                  })}</Stack>
+                )}
+                <div>
+                  {!finished ? <Button onClick={() => setReview(false)}>Continue session</Button> : <Button variant="default" onClick={() => { setSelectedId(null); setReview(false); }}>Back to sessions</Button>}
                 </div>
-                <div className="side-hint right-hint"><span><IconArrowUpRight size={20} /></span> SWIPE RIGHT <strong>SMASH</strong></div>
-                <p className="keyboard-hint">USE YOUR <kbd>←</kbd> <kbd>→</kbd> ARROW KEYS OR SWIPE TO CHOOSE</p>
-              </div>
+              </Stack>
+            ) : current && (
+              <Stack align="center" gap="md">
+                <Card withBorder padding="md" className={`faction-card${dragOffset !== null ? ' is-dragging' : ''}${pendingChoice ? ` is-${pendingChoice}` : ''}`} style={{ transform: `translateX(${dragOffset?.x ?? 0}px) rotate(${dragRotation(dragOffset?.x ?? 0)}deg) scale(${dragOffset ? 1.02 : 1})` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
+                  {dragOffset && <Badge className="drag-indicator" size="xl" variant={pendingChoice ? 'light' : 'filled'} color={pendingChoice === 'pass' ? 'red' : pendingChoice === 'smash' ? 'pink' : 'blue'} leftSection={pendingChoice === 'smash' ? <IconHeart size={18} fill="currentColor" /> : pendingChoice === 'pass' ? <IconX size={18} stroke={3} /> : undefined}>{pendingChoice ? `Release to ${pendingChoice}` : 'Drag left or right'}</Badge>}
+                  <Card.Section><FactionArtwork key={current.id} faction={current} /></Card.Section>
+                  <Text size="sm" c="dimmed" mt="md">{expansionNames[current.expansion]} · Faction {completed + 1} of {active.queue.length}</Text>
+                  <Title order={2} mt="xs">{current.name}</Title>
+                  <Anchor href={wikiUrl(current.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
+                  <Group grow mt="lg">
+                    <Button variant="default" leftSection={<IconX size={18} />} onClick={() => choose('pass')} disabled={!!storageError}>Pass</Button>
+                    <Button color="pink" leftSection={<IconHeart size={18} />} onClick={() => choose('smash')} disabled={!!storageError}>Smash</Button>
+                  </Group>
+                </Card>
+                <Text size="sm" c="dimmed" ta="center">Drag left to pass or right to smash. You can also use <Kbd>←</Kbd> <Kbd>→</Kbd>.</Text>
+              </Stack>
             )}
-          </section>
+          </Stack>
         )}
-      </main>
-      <footer><span>✦ &nbsp; THE GALACTIC GAVEL</span><span>MADE FOR THE SPACE BETWEEN TURNS &nbsp; / &nbsp; NOT AFFILIATED WITH FANTASY FLIGHT GAMES</span><span>YOUR CHOICES STAY ON THIS DEVICE</span></footer>
+      </Container>
+
+      <footer className="app-footer">
+        <Container size="md" py="md"><Text size="sm" c="dimmed">Unofficial fan project · Not affiliated with Fantasy Flight Games</Text></Container>
+      </footer>
 
       <Modal opened={creating} onClose={() => setCreating(false)} title="Start a new session" centered>
-        <p className="modal-intro">Every great alliance starts somewhere. Set up your faction pool and let the judging begin.</p>
-        <TextInput label="SESSION NAME" placeholder="e.g. Galactic game night" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={60} className="name-input" />
-        <div className="form-label">CHOOSE YOUR FACTIONS</div>
-        <p className="form-description">Select the sets to include in this session.</p>
-        <div className="expansion-options">{(['base', 'pok', 'codex', 'edge'] as Expansion[]).map((expansion) => <label className="expansion-option" key={expansion}><Checkbox checked={expansions.includes(expansion)} onChange={(event) => setExpansions(event.currentTarget.checked ? [...expansions, expansion] : expansions.filter((item) => item !== expansion))} color="orange" /><span><strong>{expansionNames[expansion]}</strong><small>{factions.filter((faction) => faction.expansion === expansion).length} factions{expansion === 'edge' ? ' + Council Keleres' : ''}</small></span><IconCheck className="option-check" size={16} /></label>)}</div>
-        {expansions.length === 0 && <p className="form-error">Select at least one set to start.</p>}
-        <Button fullWidth className="primary-button modal-submit" rightSection={<IconArrowRight size={17} />} onClick={startSession} disabled={expansions.length === 0 || !!storageError}>Begin session</Button>
+        <Stack>
+          <TextInput label="Session name" placeholder="e.g. Galactic game night" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={60} />
+          <div>
+            <Text fw={500} size="sm" mb="xs">Choose your factions</Text>
+            <Stack gap="sm">{(['base', 'pok', 'codex', 'edge'] as Expansion[]).map((expansion) => (
+              <Checkbox key={expansion} label={expansionNames[expansion]} description={`${factions.filter((faction) => faction.expansion === expansion).length} factions${expansion === 'edge' ? ' + Council Keleres' : ''}`} checked={expansions.includes(expansion)} onChange={(event) => setExpansions(event.currentTarget.checked ? [...expansions, expansion] : expansions.filter((item) => item !== expansion))} />
+            ))}</Stack>
+            {expansions.length === 0 && <Text c="red" size="sm" mt="xs">Select at least one set to start.</Text>}
+          </div>
+          <Button fullWidth rightSection={<IconArrowRight size={16} />} onClick={startSession} disabled={expansions.length === 0 || !!storageError}>Begin session</Button>
+        </Stack>
       </Modal>
       <Modal opened={deleteId !== null} onClose={() => setDeleteId(null)} title="Delete this session?" centered>
-        <p className="modal-intro">This permanently removes the session and its choices from this browser.</p>
+        <Text size="sm" mb="lg">This permanently removes the session and its choices from this browser.</Text>
         <Group justify="flex-end"><Button variant="default" onClick={() => setDeleteId(null)}>Cancel</Button><Button color="red" onClick={() => { if (persist(sessions.filter((session) => session.id !== deleteId))) setDeleteId(null); }}>Delete session</Button></Group>
       </Modal>
     </div>
