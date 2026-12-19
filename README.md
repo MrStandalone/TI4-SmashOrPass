@@ -1,15 +1,10 @@
 # Twilight Bachelorette
 
-Overview
-- A simple tool to play "Smash or Pass" with factions from Twilight Imperium 4th Edition.
-- A swipe left / right mechanic to indicate "Pass" (left) or "Smash" (right) choices.
-- Allows creation of a "session" which is a game that will be played in local storage which is the queue of smash or pass choices.
-- Keeps track of your choices for each faction in each "session", this can just be done in local storage for simplicity.
-- The idea is that you can quickly go through all the factions and make your "Smash" or "Pass" choices, and then review them later if needed.
-- Provides a basic list view at the main page which shows all active and previous sessions, allowing you to resume or review them.
-- Once in a session you will be presented with faction one by one which will be the main faction image with a link to the fandom.com page for that faction.
-- There is not need for external storage or databases, everything is handled locally within your browser.
-- It should allow choosing applicable expansions when creating a session, so that only factions from the selected expansions are included in the session.
+# Overview
+
+Do you have trouble picking a faction to play in Twilight Imperium? I know I certainly do, well fret no more because here we have Twilight Bachelorette where you can choose a faction to play merely by swiping left or right based on nothing other than the looks of the faction and their charming quotes.
+
+This is a bit of a joke project; my girlfriend likes to choose factions based on nothing but the looks of them and how she feels on the day so I put GitHub Copilot on the task and made this, it intentionally looks like an AI generated application.
 
 ## Run locally
 
