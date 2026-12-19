@@ -12,7 +12,7 @@
   --romance-glow: #39212c;
   --romance-orbit: #ad7d72;
 }
-.app-shell { min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 75% 4%, var(--romance-glow), transparent 34rem), var(--mantine-color-body); }
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; background: radial-gradient(ellipse at 75% 4%, var(--romance-glow), transparent 34rem), var(--mantine-color-body); }
 .app-header { border-bottom: 1px solid var(--romance-border); }
 .app-footer { border-top: 1px solid var(--romance-border); }
 .brand { display: inline-flex; align-items: center; gap: 14px; color: inherit; text-align: left; }
