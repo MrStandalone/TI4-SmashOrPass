@@ -7,6 +7,7 @@ import {
 import {
   IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconMoon, IconPlus, IconSparkles, IconSun, IconThumbDown, IconTrash,
 } from '@tabler/icons-react';
+import { chooseFactionQuote } from './faction-quotes';
 import { expansionNames, factionById, factions, type Expansion, type Faction, wikiUrl } from './factions';
 import { canPass, createSession, factionChoiceHistory, finalRoundComplete, loadSessions, nextFactionId, recordFinalChoice, recordInitialChoice, remainingFinalists, startFinalRound, STORAGE_KEY, type Choice, type Session } from './sessions';
 import { dragChoice, dragRotation, dragTranslation } from './swipe';
@@ -22,6 +23,11 @@ function FactionArtwork({ faction }: { faction: Faction }) {
     return <Center className="artwork-placeholder"><Stack align="center" gap="xs"><FactionAvatar faction={faction} size="xl" /><Text c="dimmed" size="sm">Artwork unavailable</Text></Stack></Center>;
   }
   return <img className="faction-artwork" src={faction.image} alt={`${faction.name} faction artwork`} draggable={false} onError={() => setFailed(true)} />;
+}
+
+function FactionQuote({ faction }: { faction: Faction }) {
+  const [quote] = useState(() => chooseFactionQuote(faction.name));
+  return <Text className="faction-quote" mt="sm">&ldquo;{quote}&rdquo;</Text>;
 }
 
 function App() {
@@ -320,6 +326,7 @@ function App() {
                     <Card.Section><FactionArtwork key={current.id} faction={current} /></Card.Section>
                     <Text className="faction-category" mt="md">{expansionNames[current.expansion]} · Faction {completed + 1} of {total}</Text>
                     <Title order={2} mt="xs" className="faction-name">{current.name}</Title>
+                    <FactionQuote key={`${active.id}:${finalRound?.round ?? 1}:${current.id}`} faction={current} />
                     <Anchor className="faction-link" href={wikiUrl(current.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Get to know them <IconExternalLink size={14} /></Anchor>
                     <Group grow mt="lg">
                       <Button variant="default" leftSection={<IconThumbDown size={18} />} onClick={() => choose('pass')} disabled={!!storageError || !canChoosePass}>Pass</Button>

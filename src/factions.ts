@@ -1,8 +1,10 @@
+import type { FactionName } from './faction-quotes';
+
 export type Expansion = 'base' | 'pok' | 'codex' | 'edge';
 
 export interface Faction {
   id: string;
-  name: string;
+  name: FactionName;
   expansion: Expansion;
   color: string;
   image?: string;
@@ -15,7 +17,7 @@ export const expansionNames: Record<Expansion, string> = {
   edge: 'Thunder’s Edge',
 };
 
-const entries: [string, Expansion, string, string?][] = [
+const entries: [FactionName, Expansion, string, string?][] = [
   ['The Arborec', 'base', '#8ca675', new URL('../assets/img/factions/ARBOREC.webp', import.meta.url).href],
   ['The Barony of Letnev', 'base', '#ad7991', new URL('../assets/img/factions/BARONY.webp', import.meta.url).href],
   ['The Clan of Saar', 'base', '#d2a075', new URL('../assets/img/factions/SAAR.webp', import.meta.url).href],

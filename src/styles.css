@@ -69,6 +69,7 @@
 .faction-card-content { background: var(--romance-panel); border-color: var(--romance-border); box-shadow: 0 20px 60px #4824321f; }
 .faction-category { color: var(--romance-accent); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-align: center; text-transform: uppercase; }
 .faction-name { font-size: 29px; text-align: center; }
+.faction-quote { color: var(--romance-accent); font: italic 15px/1.5 Georgia, serif; text-align: center; }
 .faction-link { display: table; margin-left: auto; margin-right: auto; color: var(--romance-accent); }
 .faction-card.is-dragging { z-index: 1; cursor: grabbing; transition: none; }
 .faction-card.is-dragging .faction-card-content { box-shadow: var(--mantine-shadow-lg); }
