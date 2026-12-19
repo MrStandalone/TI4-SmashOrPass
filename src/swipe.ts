@@ -5,7 +5,7 @@ export function dragChoice(x: number, y: number): Choice | null {
 }
 
 export function dragTranslation(x: number): number {
-  return Math.max(-100, Math.min(100, x));
+  return Math.max(-120, Math.min(120, x));
 }
 
 export function dragRotation(x: number): number {

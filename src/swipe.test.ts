@@ -6,8 +6,10 @@ describe('swipe feedback', () => {
     expect(dragTranslation(0)).toBe(0);
     expect(dragTranslation(66)).toBe(66);
     expect(dragTranslation(-66)).toBe(-66);
-    expect(dragTranslation(400)).toBe(100);
-    expect(dragTranslation(-400)).toBe(-100);
+    expect(dragTranslation(110)).toBe(110);
+    expect(dragTranslation(-110)).toBe(-110);
+    expect(dragTranslation(400)).toBe(120);
+    expect(dragTranslation(-400)).toBe(-120);
   });
 
   it('tilts with horizontal movement and caps rotation at 10 degrees in either direction', () => {
