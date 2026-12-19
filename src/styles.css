@@ -1,16 +1,23 @@
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
-.app-header { border-bottom: 1px solid var(--mantine-color-gray-3); }
-.app-footer { border-top: 1px solid var(--mantine-color-gray-3); }
+.app-header { border-bottom: 1px solid var(--mantine-color-default-border); }
+.app-footer { border-top: 1px solid var(--mantine-color-default-border); }
 .main-content { flex: 1; width: 100%; }
 .session-open { flex: 1; min-width: 0; text-align: left; }
 .result-name { flex: 1; min-width: 0; }
+.review-filter { cursor: pointer; }
 .faction-card { position: relative; width: min(100%, 400px); touch-action: pan-y; cursor: grab; user-select: none; transition: transform 180ms ease-out; }
-.faction-card.is-dragging { z-index: 1; cursor: grabbing; box-shadow: var(--mantine-shadow-lg); transition: none; }
-.faction-card.is-smash { border-color: var(--mantine-color-pink-6); box-shadow: 0 0 0 2px var(--mantine-color-pink-6), var(--mantine-shadow-lg); animation: smash-bounce 280ms ease-out; }
-.faction-card.is-pass { border-color: var(--mantine-color-red-6); box-shadow: 0 0 0 2px var(--mantine-color-red-6), var(--mantine-shadow-lg); animation: pass-bounce 280ms ease-out; }
-.drag-indicator { position: absolute; z-index: 2; top: 16px; left: 50%; transform: translateX(-50%); pointer-events: none; box-shadow: var(--mantine-shadow-sm); }
+.faction-card.is-dragging { z-index: 1; cursor: grabbing; transition: none; }
+.faction-card.is-dragging .faction-card-content { box-shadow: var(--mantine-shadow-lg); }
+.faction-card.is-smash { animation: smash-bounce 280ms ease-out; }
+.faction-card.is-pass { animation: pass-bounce 280ms ease-out; }
+.faction-card.is-smash .faction-card-content { border-color: var(--mantine-color-green-6); box-shadow: 0 0 0 2px var(--mantine-color-green-6), var(--mantine-shadow-lg); }
+.faction-card.is-pass .faction-card-content { border-color: var(--mantine-color-red-6); box-shadow: 0 0 0 2px var(--mantine-color-red-6), var(--mantine-shadow-lg); }
+.drag-indicator { position: absolute; z-index: 2; left: 50%; pointer-events: none; box-shadow: var(--mantine-shadow-sm); }
+.drag-indicator { top: 0; transform: translate(-50%, -50%); width: 56px; height: 56px; display: grid; place-items: center; border: 3px solid currentColor; border-radius: 50%; background: var(--mantine-color-white); }
+.drag-indicator.smash { color: var(--mantine-color-green-6); }
+.drag-indicator.pass { color: var(--mantine-color-red-6); }
 .faction-artwork { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
-.artwork-placeholder { width: 100%; aspect-ratio: 4 / 5; background: var(--mantine-color-gray-1); }
+.artwork-placeholder { width: 100%; aspect-ratio: 4 / 5; background: var(--mantine-color-default-hover); }
 @keyframes smash-bounce { 50% { scale: 1.04; } }
 @keyframes pass-bounce { 50% { scale: 1.04; } }
 @media (prefers-reduced-motion: reduce) {

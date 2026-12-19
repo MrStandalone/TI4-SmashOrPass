@@ -22,6 +22,12 @@ Open the local URL printed by Vite. Run `npm run build` for a production build a
 
 Create a session and select any combination of the base game, Prophecy of Kings, Codex III, and Thunder's Edge. Thunder's Edge also includes Council Keleres; selecting both it and Codex III does not duplicate that faction. The Firmament is included as one faction; its alternate form is not a separate entry.
 
-Drag or swipe a faction card left to pass or right to smash. The card tilts as you drag and highlights the choice that will be made when you release it; release it near the center to cancel. You can also use the buttons or left/right arrow keys. Sessions and choices are saved in this browser's local storage; clearing browser data or switching browsers/devices removes access to them. Faction artwork is stored locally in `assets/img/factions`; Council Keleres uses its initials because no image is available. The linked Fandom pages require an internet connection.
+Drag or swipe a faction card left to pass or right to smash. The card tilts as you drag and highlights the choice that will be made when you release it; release it near the center to cancel. You can also use the buttons or left/right arrow keys. Sessions and choices are saved in this browser's local storage; clearing browser data or switching browsers/devices removes access to them. Faction artwork is stored locally in `assets/img/factions`. The linked Fandom pages require an internet connection.
+
+On the review screen, each faction shows its choices by round. Select the smashed or passed count to filter by the latest result; select it again to show all choices. Earlier round details may be unavailable for sessions started before round history was saved.
+
+After the first round, the smashed factions advance automatically. Complete each round: passing eliminates a faction and smashing keeps it for the next round. When a completed round has exactly three smashes, they become the winners. Passing is disabled when it would leave fewer than three possible smashes. Round choices and progress are saved locally. Older sessions with fewer than three smashes, and sessions with fewer than three factions, cannot start final rounds.
+
+Use the header button to switch between light and dark mode. Your preference is saved in this browser's local storage.
 
 This is an unofficial fan project and is not affiliated with Fantasy Flight Games.

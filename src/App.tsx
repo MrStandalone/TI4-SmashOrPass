@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   ActionIcon, Alert, Anchor, Avatar, Badge, Button, Card, Center, Checkbox, Container,
-  Divider, Group, Kbd, Modal, Paper, Progress, Stack, Text, TextInput, Title, UnstyledButton,
+  Divider, Group, Kbd, Modal, Paper, Progress, SimpleGrid, Stack, Text, TextInput, Title, UnstyledButton,
+  useComputedColorScheme, useMantineColorScheme,
 } from '@mantine/core';
 import {
-  IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconPlus, IconTrash, IconX,
+  IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconMoon, IconPlus, IconSun, IconTrash, IconX,
 } from '@tabler/icons-react';
 import { expansionNames, factionById, factions, type Expansion, type Faction, wikiUrl } from './factions';
-import { createSession, loadSessions, nextFactionId, STORAGE_KEY, type Choice, type Session } from './sessions';
-import { dragChoice, dragRotation } from './swipe';
+import { canPass, createSession, factionChoiceHistory, finalRoundComplete, loadSessions, nextFactionId, recordFinalChoice, recordInitialChoice, remainingFinalists, startFinalRound, STORAGE_KEY, type Choice, type Session } from './sessions';
+import { dragChoice, dragRotation, dragTranslation } from './swipe';
 
 function FactionAvatar({ faction, size = 'md' }: { faction: Faction; size?: 'md' | 'xl' }) {
   const initials = faction.name.replace(/^The /, '').split(/[\s-]+/).filter((part) => !['of', 'the'].includes(part.toLowerCase())).map((part) => part[0]).slice(0, 3).join('');
@@ -24,6 +25,8 @@ function FactionArtwork({ faction }: { faction: Faction }) {
 }
 
 function App() {
+  const { toggleColorScheme } = useMantineColorScheme();
+  const colorScheme = useComputedColorScheme('light');
   const [sessions, setSessions] = useState<Session[]>(() => {
     try { return loadSessions(); } catch { return []; }
   });
@@ -34,6 +37,7 @@ function App() {
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [review, setReview] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState<Choice | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -41,16 +45,42 @@ function App() {
   const pointerStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
   const active = sessions.find((session) => session.id === selectedId);
-  const nextId = active && nextFactionId(active);
+  const initialCompleted = active ? Object.keys(active.choices).length : 0;
+  const finished = !!active && initialCompleted === active.queue.length;
+  const finalRound = !review ? active?.finalRound : undefined;
+  const finalists = finalRound ? remainingFinalists(finalRound) : [];
+  const victory = !!finalRound && finalRoundComplete(finalRound);
+  const nextId = finalRound
+    ? (!victory ? finalRound.queue.find((id) => !finalRound.choices[id]) : undefined)
+    : active && nextFactionId(active);
   const current = nextId ? factionById[nextId] : undefined;
-  const completed = active ? Object.keys(active.choices).length : 0;
-  const finished = !!active && completed === active.queue.length;
-  const pendingChoice = dragOffset && dragChoice(dragOffset.x, dragOffset.y);
+  const completed = finalRound ? Object.keys(finalRound.choices).length : initialCompleted;
+  const total = finalRound ? finalRound.queue.length : active?.queue.length ?? 0;
+  const showReview = review || (finished && !active?.finalRound);
+  const smashCount = active ? Object.values(active.choices).filter((choice) => choice === 'smash').length : 0;
+  const canChoosePass = finalRound ? canPass(finalRound.queue, finalRound.choices) : !active || canPass(active.queue, active.choices);
+  const dragVerdict = dragOffset && dragChoice(dragOffset.x, dragOffset.y);
+  const pendingChoice = dragVerdict === 'pass' && !canChoosePass ? null : dragVerdict;
+  const reviewed = active?.queue.map((id) => ({ id, history: factionChoiceHistory(active, id) })).filter(({ history }) => history.length > 0) ?? [];
+  const reviewedItems = reviewed.filter(({ history }) => !reviewFilter || history[history.length - 1].choice === reviewFilter);
+  const latestSmashes = reviewed.filter(({ history }) => history[history.length - 1].choice === 'smash').length;
+  const latestPasses = reviewed.length - latestSmashes;
+  const unreviewed = active?.finalRound && !finalRoundComplete(active.finalRound)
+    ? active.finalRound.queue.length - Object.keys(active.finalRound.choices).length
+    : (active?.queue.length ?? 0) - initialCompleted;
+  const historyIncomplete = !!active?.finalRound && (
+    (active.finalRound.history?.length ?? 0) !== active.finalRound.round - 2 ||
+    (active.finalRound.queue.length > 3 && finalRoundComplete(active.finalRound) && active.finalRound.queue.some((id) => !active.finalRound?.choices[id]))
+  );
 
   useEffect(() => {
     pointerStart.current = null;
     setDragOffset(null);
   }, [selectedId, nextId, review, storageError]);
+
+  useEffect(() => {
+    setReviewFilter(null);
+  }, [selectedId, review]);
 
   function persist(updated: Session[]) {
     if (storageError) return false;
@@ -79,9 +109,17 @@ function App() {
     if (!active || !current || review) return;
     pointerStart.current = null;
     setDragOffset(null);
+    if (choice === 'pass' && !canChoosePass) return;
     persist(sessions.map((session) => session.id === active.id
-      ? { ...session, choices: { ...session.choices, [current.id]: choice } }
+      ? (finalRound ? recordFinalChoice(session, choice) : recordInitialChoice(session, choice))
       : session));
+  }
+
+  function beginFinalRound() {
+    if (!active || !finished || smashCount < 3 || active.finalRound) return;
+    if (persist(sessions.map((session) => session.id === active.id ? startFinalRound(session) : session))) {
+      setReview(false);
+    }
   }
 
   useEffect(() => {
@@ -128,7 +166,12 @@ function App() {
             <UnstyledButton onClick={() => { setSelectedId(null); setReview(false); }} aria-label="Go to home">
               <Text fw={700}>TI4 Smash or Pass</Text>
             </UnstyledButton>
-            <Text size="sm" c="dimmed">Saved locally</Text>
+            <Group gap="sm">
+              <Text size="sm" c="dimmed">Saved locally</Text>
+              <Button variant="default" size="xs" onClick={toggleColorScheme} leftSection={colorScheme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}>
+                {colorScheme === 'dark' ? 'Light mode' : 'Dark mode'}
+              </Button>
+            </Group>
           </Group>
         </Container>
       </header>
@@ -157,16 +200,20 @@ function App() {
                 <Stack gap="sm">{sessions.map((session) => {
                   const done = Object.keys(session.choices).length;
                   const isDone = done === session.queue.length;
+                  const finalInProgress = !!session.finalRound && !finalRoundComplete(session.finalRound);
+                  const roundDone = session.finalRound ? Object.keys(session.finalRound.choices).length : 0;
+                  const progressDone = finalInProgress ? roundDone : done;
+                  const progressTotal = finalInProgress && session.finalRound ? session.finalRound.queue.length : session.queue.length;
                   return <Paper withBorder p="md" key={session.id}>
                     <Group justify="space-between" wrap="nowrap">
-                      <UnstyledButton className="session-open" onClick={() => { setSelectedId(session.id); setReview(isDone); }}>
+                      <UnstyledButton className="session-open" onClick={() => { setSelectedId(session.id); setReview(isDone && !session.finalRound); }}>
                         <Group gap="xs">
                           <Text fw={600}>{session.name}</Text>
-                          <Badge variant="light" color={isDone ? 'teal' : 'blue'}>{isDone ? 'Completed' : 'In progress'}</Badge>
+                          <Badge variant="light" color={isDone && !finalInProgress ? 'teal' : 'blue'}>{finalInProgress ? 'Final rounds in progress' : isDone ? 'Completed' : 'In progress'}</Badge>
                         </Group>
                         <Text size="sm" c="dimmed" mt={4}>{new Date(session.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })} · {session.expansions.map((expansion) => expansionNames[expansion]).join(', ')}</Text>
-                        <Text size="sm" c="dimmed" mt="xs">{done} / {session.queue.length} factions</Text>
-                        <Progress value={done / session.queue.length * 100} size="sm" mt={4} />
+                        <Text size="sm" c="dimmed" mt="xs">{finalInProgress && `Round ${session.finalRound?.round} · `}{progressDone} / {progressTotal} factions</Text>
+                        <Progress value={progressDone / progressTotal * 100} size="sm" mt={4} />
                       </UnstyledButton>
                       <ActionIcon variant="subtle" color="gray" aria-label={`Delete ${session.name}`} onClick={() => setDeleteId(session.id)}><IconTrash size={18} /></ActionIcon>
                     </Group>
@@ -182,57 +229,95 @@ function App() {
             </div>
             <Group justify="space-between" align="end">
               <div>
-                <Title order={1}>{review || finished ? 'Your choices' : 'Make your choice'}</Title>
+                <Title order={1}>{victory ? 'Your final three' : showReview ? 'Your choices' : 'Make your choice'}</Title>
                 <Text c="dimmed" mt="xs">{active.name} · {active.expansions.map((expansion) => expansionNames[expansion]).join(' + ')}</Text>
+                {finalRound && !victory && <Text c="dimmed" mt="xs">Round {finalRound.round} · {finalists.length} candidates remaining</Text>}
               </div>
               {!finished && <Button variant="default" onClick={() => setReview(!review)}>{review ? 'Back to choices' : 'Review choices'}</Button>}
+              {active.finalRound && <Button variant="default" onClick={() => setReview(!review)}>{review ? (finalRoundComplete(active.finalRound) ? 'View winners' : 'Continue final rounds') : 'Review choices'}</Button>}
             </Group>
-            <div>
+            {!victory && <div>
               <Group justify="space-between" mb="xs">
                 <Text size="sm" fw={500}>Progress</Text>
-                <Text size="sm" c="dimmed">{completed} / {active.queue.length} factions</Text>
+                <Text size="sm" c="dimmed">{completed} / {total} factions</Text>
               </Group>
-              <Progress value={completed / active.queue.length * 100} size="sm" />
-            </div>
-            {review || finished ? (
+              <Progress value={completed / total * 100} size="sm" />
+            </div>}
+            {victory ? (
+              <Stack gap="md">
+                <Text>These three factions made it to the end!</Text>
+                <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+                  {finalists.map((id) => {
+                    const faction = factionById[id];
+                    return <Card withBorder padding="md" key={id}>
+                      <Card.Section><FactionArtwork faction={faction} /></Card.Section>
+                      <Text size="sm" c="dimmed" mt="md">{expansionNames[faction.expansion]}</Text>
+                      <Title order={3} mt="xs">{faction.name}</Title>
+                      <Anchor href={wikiUrl(faction.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
+                    </Card>;
+                  })}
+                </SimpleGrid>
+                <div><Button variant="default" onClick={() => { setSelectedId(null); setReview(false); }}>Back to sessions</Button></div>
+              </Stack>
+            ) : showReview ? (
               <Stack gap="md">
                 <Group gap="md">
-                  <Badge color="pink" variant="light" size="lg">{Object.values(active.choices).filter((choice) => choice === 'smash').length} smashed</Badge>
-                  <Badge color="gray" variant="light" size="lg">{Object.values(active.choices).filter((choice) => choice === 'pass').length} passed</Badge>
-                  <Badge color="blue" variant="light" size="lg">{active.queue.length - completed} remaining</Badge>
+                  <Badge component="button" type="button" color="green" variant={reviewFilter === 'smash' ? 'filled' : 'light'} size="lg" className="review-filter" aria-pressed={reviewFilter === 'smash'} onClick={() => setReviewFilter(reviewFilter === 'smash' ? null : 'smash')}>{latestSmashes} smashed</Badge>
+                  <Badge component="button" type="button" color="red" variant={reviewFilter === 'pass' ? 'filled' : 'light'} size="lg" className="review-filter" aria-pressed={reviewFilter === 'pass'} onClick={() => setReviewFilter(reviewFilter === 'pass' ? null : 'pass')}>{latestPasses} passed</Badge>
+                  <Badge color="blue" variant="light" size="lg">{unreviewed} remaining</Badge>
                 </Group>
-                {completed === 0 ? <Paper withBorder p="md"><Text c="dimmed">No choices yet.</Text></Paper> : (
-                  <Stack gap="xs">{active.queue.filter((id) => active.choices[id]).map((id) => {
+                {historyIncomplete && <Text size="sm" c="dimmed">Some earlier round choices are unavailable for this older session.</Text>}
+                {reviewedItems.length === 0 ? <Paper withBorder p="md"><Text c="dimmed">{initialCompleted === 0 ? 'No choices yet.' : `No ${reviewFilter === 'smash' ? 'smashed' : 'passed'} factions yet.`}</Text></Paper> : (
+                  <Stack gap="xs">{reviewedItems.map(({ id, history }) => {
                     const faction = factionById[id];
-                    const choice = active.choices[id];
                     return <Paper withBorder p="sm" key={id}>
                       <Group wrap="nowrap">
                         <FactionAvatar faction={faction} />
-                        <div className="result-name"><Text fw={500}>{faction.name}</Text><Text size="sm" c="dimmed">{expansionNames[faction.expansion]}</Text></div>
-                        <Badge color={choice === 'smash' ? 'pink' : 'gray'} variant="light">{choice}</Badge>
+                        <div className="result-name">
+                          <Text fw={500}>{faction.name}</Text>
+                          <Text size="sm" c="dimmed">{expansionNames[faction.expansion]}</Text>
+                          <Group gap="xs" mt="xs">{history.map(({ round, choice }) => (
+                            <Badge key={round ?? 'unknown'} color={choice === 'smash' ? 'green' : 'red'} variant="light">
+                              {round === null ? `Round unavailable: ${choice}` : `Round ${round}: ${choice}`}
+                            </Badge>
+                          ))}</Group>
+                        </div>
                         <ActionIcon component="a" href={wikiUrl(faction.name)} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label={`Read about ${faction.name} on the wiki`}><IconExternalLink size={17} /></ActionIcon>
                       </Group>
                     </Paper>;
                   })}</Stack>
                 )}
-                <div>
-                  {!finished ? <Button onClick={() => setReview(false)}>Continue session</Button> : <Button variant="default" onClick={() => { setSelectedId(null); setReview(false); }}>Back to sessions</Button>}
-                </div>
+                {finished && !active.finalRound && smashCount < 3 && <Text size="sm" c="dimmed">At least three smashed factions are needed to select a final three.</Text>}
+                <Group>
+                  {!finished ? <Button onClick={() => setReview(false)}>Continue session</Button> : (
+                    <>
+                      {!active.finalRound && <Button onClick={beginFinalRound} disabled={smashCount < 3 || !!storageError}>Choose final three</Button>}
+                      <Button variant="default" onClick={() => { setSelectedId(null); setReview(false); }}>Back to sessions</Button>
+                    </>
+                  )}
+                </Group>
               </Stack>
             ) : current && (
               <Stack align="center" gap="md">
-                <Card withBorder padding="md" className={`faction-card${dragOffset !== null ? ' is-dragging' : ''}${pendingChoice ? ` is-${pendingChoice}` : ''}`} style={{ transform: `translateX(${dragOffset?.x ?? 0}px) rotate(${dragRotation(dragOffset?.x ?? 0)}deg) scale(${dragOffset ? 1.02 : 1})` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
-                  {dragOffset && <Badge className="drag-indicator" size="xl" variant={pendingChoice ? 'light' : 'filled'} color={pendingChoice === 'pass' ? 'red' : pendingChoice === 'smash' ? 'pink' : 'blue'} leftSection={pendingChoice === 'smash' ? <IconHeart size={18} fill="currentColor" /> : pendingChoice === 'pass' ? <IconX size={18} stroke={3} /> : undefined}>{pendingChoice ? `Release to ${pendingChoice}` : 'Drag left or right'}</Badge>}
-                  <Card.Section><FactionArtwork key={current.id} faction={current} /></Card.Section>
-                  <Text size="sm" c="dimmed" mt="md">{expansionNames[current.expansion]} · Faction {completed + 1} of {active.queue.length}</Text>
-                  <Title order={2} mt="xs">{current.name}</Title>
-                  <Anchor href={wikiUrl(current.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
-                  <Group grow mt="lg">
-                    <Button variant="default" leftSection={<IconX size={18} />} onClick={() => choose('pass')} disabled={!!storageError}>Pass</Button>
-                    <Button color="pink" leftSection={<IconHeart size={18} />} onClick={() => choose('smash')} disabled={!!storageError}>Smash</Button>
-                  </Group>
-                </Card>
+                <div className={`faction-card${dragOffset !== null ? ' is-dragging' : ''}${pendingChoice ? ` is-${pendingChoice}` : ''}`} style={{ transform: `translateX(${dragTranslation(dragOffset?.x ?? 0)}px) rotate(${dragRotation(dragOffset?.x ?? 0)}deg) scale(${dragOffset ? 1.02 : 1})` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
+                  <Card withBorder padding="md" className="faction-card-content">
+                    <Card.Section><FactionArtwork key={current.id} faction={current} /></Card.Section>
+                    <Text size="sm" c="dimmed" mt="md">{expansionNames[current.expansion]} · Faction {completed + 1} of {total}</Text>
+                    <Title order={2} mt="xs">{current.name}</Title>
+                    <Anchor href={wikiUrl(current.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
+                    <Group grow mt="lg">
+                      <Button variant="default" leftSection={<IconX size={18} />} onClick={() => choose('pass')} disabled={!!storageError || !canChoosePass}>Pass</Button>
+                      <Button color="green" leftSection={<IconHeart size={18} />} onClick={() => choose('smash')} disabled={!!storageError}>Smash</Button>
+                    </Group>
+                  </Card>
+                  {pendingChoice && (
+                    <div className={`drag-indicator ${pendingChoice}`} role="img" aria-label={`Release to ${pendingChoice}`}>
+                      {pendingChoice === 'smash' ? <IconHeart size={28} fill="currentColor" aria-hidden="true" /> : <IconX size={30} stroke={3} aria-hidden="true" />}
+                    </div>
+                  )}
+                </div>
                 <Text size="sm" c="dimmed" ta="center">Drag left to pass or right to smash. You can also use <Kbd>←</Kbd> <Kbd>→</Kbd>.</Text>
+                {!canChoosePass && <Text size="sm" c="dimmed" ta="center">Smash is required to keep at least three factions in this round.</Text>}
               </Stack>
             )}
           </Stack>

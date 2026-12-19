@@ -40,7 +40,7 @@ const entries: [string, Expansion, string, string?][] = [
   ['The Nomad', 'pok', '#7db9c1', new URL('../assets/img/factions/NOMAD.webp', import.meta.url).href],
   ['The Titans of Ul', 'pok', '#c6a378', new URL('../assets/img/factions/TITANS.webp', import.meta.url).href],
   ['The Vuil’raith Cabal', 'pok', '#b080a9', new URL('../assets/img/factions/CABAL.webp', import.meta.url).href],
-  ['The Council Keleres', 'codex', '#cbb68a'],
+  ['The Council Keleres', 'codex', '#cbb68a', new URL('../assets/img/factions/KELERES.webp', import.meta.url).href],
   ['The Crimson Rebellion', 'edge', '#c97575', new URL('../assets/img/factions/CRIMSON.webp', import.meta.url).href],
   ['The Deepwrought Scholarate', 'edge', '#79a7b3', new URL('../assets/img/factions/DEEPWROUGHT.webp', import.meta.url).href],
   ['The Firmament', 'edge', '#b7a4cd', new URL('../assets/img/factions/FIRMAMENT.webp', import.meta.url).href],
