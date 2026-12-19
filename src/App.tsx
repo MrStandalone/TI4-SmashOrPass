@@ -5,7 +5,7 @@ import {
   useComputedColorScheme, useMantineColorScheme,
 } from '@mantine/core';
 import {
-  IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconMoon, IconPlus, IconSun, IconTrash, IconX,
+  IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconMoon, IconPlus, IconSun, IconThumbDown, IconTrash,
 } from '@tabler/icons-react';
 import { expansionNames, factionById, factions, type Expansion, type Faction, wikiUrl } from './factions';
 import { canPass, createSession, factionChoiceHistory, finalRoundComplete, loadSessions, nextFactionId, recordFinalChoice, recordInitialChoice, remainingFinalists, startFinalRound, STORAGE_KEY, type Choice, type Session } from './sessions';
@@ -306,13 +306,18 @@ function App() {
                     <Title order={2} mt="xs">{current.name}</Title>
                     <Anchor href={wikiUrl(current.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
                     <Group grow mt="lg">
-                      <Button variant="default" leftSection={<IconX size={18} />} onClick={() => choose('pass')} disabled={!!storageError || !canChoosePass}>Pass</Button>
+                      <Button variant="default" leftSection={<IconThumbDown size={18} />} onClick={() => choose('pass')} disabled={!!storageError || !canChoosePass}>Pass</Button>
                       <Button color="green" leftSection={<IconHeart size={18} />} onClick={() => choose('smash')} disabled={!!storageError}>Smash</Button>
                     </Group>
                   </Card>
                   {pendingChoice && (
-                    <div className={`drag-indicator ${pendingChoice}`} role="img" aria-label={`Release to ${pendingChoice}`}>
-                      {pendingChoice === 'smash' ? <IconHeart size={28} fill="currentColor" aria-hidden="true" /> : <IconX size={30} stroke={3} aria-hidden="true" />}
+                    <div key={pendingChoice} className={`drag-indicator ${pendingChoice}`} role="img" aria-label={`Release to ${pendingChoice}`}>
+                      {pendingChoice === 'smash' ? <IconHeart size={28} fill="currentColor" aria-hidden="true" /> : <IconThumbDown size={28} stroke={2.5} aria-hidden="true" />}
+                      {[0, 1, 2].map((index) => (
+                        <span key={index} className={`drag-spark drag-spark-${index}`} aria-hidden="true">
+                          {pendingChoice === 'smash' ? <IconHeart size={16} fill="currentColor" /> : <IconThumbDown size={16} stroke={2.5} />}
+                        </span>
+                      ))}
                     </div>
                   )}
                 </div>

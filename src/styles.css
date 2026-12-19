@@ -16,11 +16,21 @@
 .drag-indicator { top: 0; transform: translate(-50%, -50%); width: 56px; height: 56px; display: grid; place-items: center; border: 3px solid currentColor; border-radius: 50%; background: var(--mantine-color-white); }
 .drag-indicator.smash { color: var(--mantine-color-green-6); }
 .drag-indicator.pass { color: var(--mantine-color-red-6); }
+.drag-spark { position: absolute; top: 5px; left: 50%; opacity: 0; animation: drag-spark-float 900ms ease-out both; }
+.drag-spark-0 { --drift: -32px; --turn: -35deg; }
+.drag-spark-1 { --drift: 0px; --turn: 25deg; animation-delay: 100ms; }
+.drag-spark-2 { --drift: 32px; --turn: 40deg; animation-delay: 200ms; }
 .faction-artwork { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .artwork-placeholder { width: 100%; aspect-ratio: 4 / 5; background: var(--mantine-color-default-hover); }
 @keyframes smash-bounce { 50% { scale: 1.04; } }
 @keyframes pass-bounce { 50% { scale: 1.04; } }
+@keyframes drag-spark-float {
+  0% { opacity: 0; transform: translate(-50%, 0) rotate(0deg) scale(.8); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--drift)), -65px) rotate(var(--turn)) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   .faction-card { transition: none; }
   .faction-card.is-smash, .faction-card.is-pass { animation: none; }
+  .drag-spark { display: none; }
 }
