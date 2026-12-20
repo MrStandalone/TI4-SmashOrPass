@@ -30,6 +30,98 @@ function FactionQuote({ faction }: { faction: Faction }) {
   return <Text className="faction-quote" mt="sm">&ldquo;{quote}&rdquo;</Text>;
 }
 
+function FactionSwipeCard({ faction, completed, total, canChoosePass, disabled, onChoose }: {
+  faction: Faction;
+  completed: number;
+  total: number;
+  canChoosePass: boolean;
+  disabled: boolean;
+  onChoose: (choice: Choice) => void;
+}) {
+  const pointerStart = useRef<{ id: number; x: number; y: number } | null>(null);
+  const latestOffset = useRef<{ x: number; y: number } | null>(null);
+  const animationFrame = useRef<number | null>(null);
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
+  const dragVerdict = dragOffset && dragChoice(dragOffset.x, dragOffset.y);
+  const pendingChoice = dragVerdict === 'pass' && !canChoosePass ? null : dragVerdict;
+
+  useEffect(() => () => {
+    if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
+  }, []);
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (disabled || pointerStart.current || !event.isPrimary || event.button !== 0) return;
+    if (event.target instanceof Element && event.target.closest('a, button')) return;
+    pointerStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    latestOffset.current = { x: 0, y: 0 };
+    setDragOffset({ x: 0, y: 0 });
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (pointerStart.current?.id !== event.pointerId) return;
+    latestOffset.current = {
+      x: event.clientX - pointerStart.current.x,
+      y: event.clientY - pointerStart.current.y,
+    };
+    if (animationFrame.current !== null) return;
+    animationFrame.current = requestAnimationFrame(() => {
+      animationFrame.current = null;
+      if (latestOffset.current) setDragOffset(latestOffset.current);
+    });
+  }
+
+  function stopDragging() {
+    pointerStart.current = null;
+    latestOffset.current = null;
+    if (animationFrame.current !== null) {
+      cancelAnimationFrame(animationFrame.current);
+      animationFrame.current = null;
+    }
+    setDragOffset(null);
+  }
+
+  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
+    if (!pointerStart.current || pointerStart.current.id !== event.pointerId) return;
+    const dx = event.clientX - pointerStart.current.x;
+    const dy = event.clientY - pointerStart.current.y;
+    stopDragging();
+    const choice = dragChoice(dx, dy);
+    if (choice) onChoose(choice);
+  }
+
+  function cancelPointer(event: PointerEvent<HTMLDivElement>) {
+    if (pointerStart.current?.id !== event.pointerId) return;
+    stopDragging();
+  }
+
+  return (
+    <div className={`faction-card${dragOffset !== null ? ' is-dragging' : ''}${pendingChoice ? ` is-${pendingChoice}` : ''}`} style={{ transform: `translateX(${dragTranslation(dragOffset?.x ?? 0)}px) rotate(${dragRotation(dragOffset?.x ?? 0)}deg) scale(${dragOffset ? 1.02 : 1})` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
+      <Card withBorder padding="md" className="faction-card-content">
+        <Card.Section><FactionArtwork faction={faction} /></Card.Section>
+        <Text className="faction-category" mt="md">{expansionNames[faction.expansion]} · Faction {completed + 1} of {total}</Text>
+        <Title order={2} mt="xs" className="faction-name">{faction.name}</Title>
+        <FactionQuote faction={faction} />
+        <Anchor className="faction-link" href={wikiUrl(faction.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Get to know them <IconExternalLink size={14} /></Anchor>
+        <Group grow mt="lg">
+          <Button variant="default" leftSection={<IconThumbDown size={18} />} onClick={() => onChoose('pass')} disabled={disabled || !canChoosePass}>Pass</Button>
+          <Button color="green" leftSection={<IconHeart size={18} />} onClick={() => onChoose('smash')} disabled={disabled}>Smash</Button>
+        </Group>
+      </Card>
+      {pendingChoice && (
+        <div key={pendingChoice} className={`drag-indicator ${pendingChoice}`} role="img" aria-label={`Release to ${pendingChoice}`}>
+          {pendingChoice === 'smash' ? <IconHeart size={28} fill="currentColor" aria-hidden="true" /> : <IconThumbDown size={28} stroke={2.5} aria-hidden="true" />}
+          {[0, 1, 2].map((index) => (
+            <span key={index} className={`drag-spark drag-spark-${index}`} aria-hidden="true">
+              {pendingChoice === 'smash' ? <IconHeart size={16} fill="currentColor" /> : <IconThumbDown size={16} stroke={2.5} />}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function App() {
   const { toggleColorScheme } = useMantineColorScheme();
   const colorScheme = useComputedColorScheme('light');
@@ -48,8 +140,6 @@ function App() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [expansions, setExpansions] = useState<Expansion[]>(['base']);
-  const pointerStart = useRef<{ id: number; x: number; y: number } | null>(null);
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
   const active = sessions.find((session) => session.id === selectedId);
   const initialCompleted = active ? Object.keys(active.choices).length : 0;
   const finished = !!active && initialCompleted === active.queue.length;
@@ -65,8 +155,6 @@ function App() {
   const showReview = review || (finished && !active?.finalRound);
   const smashCount = active ? Object.values(active.choices).filter((choice) => choice === 'smash').length : 0;
   const canChoosePass = finalRound ? canPass(finalRound.queue, finalRound.choices) : !active || canPass(active.queue, active.choices);
-  const dragVerdict = dragOffset && dragChoice(dragOffset.x, dragOffset.y);
-  const pendingChoice = dragVerdict === 'pass' && !canChoosePass ? null : dragVerdict;
   const reviewed = active?.queue.map((id) => ({ id, history: factionChoiceHistory(active, id) })).filter(({ history }) => history.length > 0) ?? [];
   const reviewedItems = reviewed.filter(({ history }) => !reviewFilter || history[history.length - 1].choice === reviewFilter);
   const latestSmashes = reviewed.filter(({ history }) => history[history.length - 1].choice === 'smash').length;
@@ -78,11 +166,6 @@ function App() {
     (active.finalRound.history?.length ?? 0) !== active.finalRound.round - 2 ||
     (active.finalRound.queue.length > 3 && finalRoundComplete(active.finalRound) && active.finalRound.queue.some((id) => !active.finalRound?.choices[id]))
   );
-
-  useEffect(() => {
-    pointerStart.current = null;
-    setDragOffset(null);
-  }, [selectedId, nextId, review, storageError]);
 
   useEffect(() => {
     setReviewFilter(null);
@@ -113,8 +196,6 @@ function App() {
 
   function choose(choice: Choice) {
     if (!active || !current || review) return;
-    pointerStart.current = null;
-    setDragOffset(null);
     if (choice === 'pass' && !canChoosePass) return;
     persist(sessions.map((session) => session.id === active.id
       ? (finalRound ? recordFinalChoice(session, choice) : recordInitialChoice(session, choice))
@@ -137,32 +218,6 @@ function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   });
-
-  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (storageError || pointerStart.current || !event.isPrimary || event.button !== 0) return;
-    if (event.target instanceof Element && event.target.closest('a, button')) return;
-    pointerStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    setDragOffset({ x: 0, y: 0 });
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (pointerStart.current?.id !== event.pointerId) return;
-    setDragOffset({ x: event.clientX - pointerStart.current.x, y: event.clientY - pointerStart.current.y });
-  }
-  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
-    if (!pointerStart.current || pointerStart.current.id !== event.pointerId) return;
-    const dx = event.clientX - pointerStart.current.x;
-    const dy = event.clientY - pointerStart.current.y;
-    pointerStart.current = null;
-    setDragOffset(null);
-    const choice = dragChoice(dx, dy);
-    if (choice) choose(choice);
-  }
-  function cancelPointer(event: PointerEvent<HTMLDivElement>) {
-    if (pointerStart.current?.id !== event.pointerId) return;
-    pointerStart.current = null;
-    setDragOffset(null);
-  }
 
   return (
     <div className="app-shell">
@@ -321,29 +376,15 @@ function App() {
               <Stack align="center" gap="md" className="play-area">
                 <div className="side-hint left-hint" aria-hidden="true"><span><IconThumbDown size={20} /></span>Swipe left<strong>Pass</strong></div>
                 <div className="side-hint right-hint" aria-hidden="true"><span><IconHeart size={20} /></span>Swipe right<strong>Smash</strong></div>
-                <div className={`faction-card${dragOffset !== null ? ' is-dragging' : ''}${pendingChoice ? ` is-${pendingChoice}` : ''}`} style={{ transform: `translateX(${dragTranslation(dragOffset?.x ?? 0)}px) rotate(${dragRotation(dragOffset?.x ?? 0)}deg) scale(${dragOffset ? 1.02 : 1})` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
-                  <Card withBorder padding="md" className="faction-card-content">
-                    <Card.Section><FactionArtwork key={current.id} faction={current} /></Card.Section>
-                    <Text className="faction-category" mt="md">{expansionNames[current.expansion]} · Faction {completed + 1} of {total}</Text>
-                    <Title order={2} mt="xs" className="faction-name">{current.name}</Title>
-                    <FactionQuote key={`${active.id}:${finalRound?.round ?? 1}:${current.id}`} faction={current} />
-                    <Anchor className="faction-link" href={wikiUrl(current.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Get to know them <IconExternalLink size={14} /></Anchor>
-                    <Group grow mt="lg">
-                      <Button variant="default" leftSection={<IconThumbDown size={18} />} onClick={() => choose('pass')} disabled={!!storageError || !canChoosePass}>Pass</Button>
-                      <Button color="green" leftSection={<IconHeart size={18} />} onClick={() => choose('smash')} disabled={!!storageError}>Smash</Button>
-                    </Group>
-                  </Card>
-                  {pendingChoice && (
-                    <div key={pendingChoice} className={`drag-indicator ${pendingChoice}`} role="img" aria-label={`Release to ${pendingChoice}`}>
-                      {pendingChoice === 'smash' ? <IconHeart size={28} fill="currentColor" aria-hidden="true" /> : <IconThumbDown size={28} stroke={2.5} aria-hidden="true" />}
-                      {[0, 1, 2].map((index) => (
-                        <span key={index} className={`drag-spark drag-spark-${index}`} aria-hidden="true">
-                          {pendingChoice === 'smash' ? <IconHeart size={16} fill="currentColor" /> : <IconThumbDown size={16} stroke={2.5} />}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <FactionSwipeCard
+                  key={`${active.id}:${finalRound?.round ?? 1}:${current.id}`}
+                  faction={current}
+                  completed={completed}
+                  total={total}
+                  canChoosePass={canChoosePass}
+                  disabled={!!storageError}
+                  onChoose={choose}
+                />
                 <Text size="sm" c="dimmed" ta="center">Drag left to pass or right to smash. You can also use <Kbd>←</Kbd> <Kbd>→</Kbd>.</Text>
                 {!canChoosePass && <Text size="sm" c="dimmed" ta="center">Smash is required to keep at least three factions in this round.</Text>}
               </Stack>
