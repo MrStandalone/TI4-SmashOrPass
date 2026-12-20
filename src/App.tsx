@@ -30,6 +30,33 @@ function FactionQuote({ faction }: { faction: Faction }) {
   return <Text className="faction-quote" mt="sm">&ldquo;{quote}&rdquo;</Text>;
 }
 
+function ChoiceFeedback({ choice, duration }: { choice: Choice; duration: number }) {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), duration);
+    return () => window.clearTimeout(timer);
+  }, [duration]);
+
+  if (!visible) return null;
+
+  return (
+    <div className={`choice-feedback is-${choice}`} style={{ animationDuration: `${duration}ms` }} role="status" aria-live="polite">
+      <div className="choice-feedback-content">
+        <span className="choice-feedback-icon" aria-hidden="true">
+          {choice === 'smash' ? <IconHeart size={64} fill="currentColor" /> : <IconThumbDown size={64} stroke={2.5} />}
+          {[0, 1, 2].map((index) => (
+            <span key={index} className={`choice-feedback-spark choice-feedback-spark-${index}`}>
+              {choice === 'smash' ? <IconHeart size={17} fill="currentColor" /> : <IconThumbDown size={17} stroke={2.5} />}
+            </span>
+          ))}
+        </span>
+        <span className="choice-feedback-label">{choice === 'smash' ? 'Smash' : 'Pass'}</span>
+      </div>
+    </div>
+  );
+}
+
 function FactionSwipeCard({ faction, completed, total, canChoosePass, disabled, onChoose }: {
   faction: Faction;
   completed: number;
@@ -142,7 +169,6 @@ function App() {
   const [expansions, setExpansions] = useState<Expansion[]>(['base']);
   const [choiceFeedback, setChoiceFeedback] = useState<{ choice: Choice; sequence: number } | null>(null);
   const feedbackSequence = useRef(0);
-  const feedbackTimer = useRef<number | null>(null);
   const active = sessions.find((session) => session.id === selectedId);
   const initialCompleted = active ? Object.keys(active.choices).length : 0;
   const finished = !!active && initialCompleted === active.queue.length;
@@ -174,10 +200,6 @@ function App() {
     setReviewFilter(null);
   }, [selectedId, review]);
 
-  useEffect(() => () => {
-    if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current);
-  }, []);
-
   function persist(updated: Session[]) {
     if (storageError) return false;
     try {
@@ -208,12 +230,7 @@ function App() {
       ? (finalRound ? recordFinalChoice(session, choice) : recordInitialChoice(session, choice))
       : session));
     if (!saved) return;
-    if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current);
     setChoiceFeedback({ choice, sequence: ++feedbackSequence.current });
-    feedbackTimer.current = window.setTimeout(() => {
-      setChoiceFeedback(null);
-      feedbackTimer.current = null;
-    }, 145);
   }
 
   function beginFinalRound() {
@@ -253,19 +270,7 @@ function App() {
       </header>
 
       {choiceFeedback && (
-        <div key={choiceFeedback.sequence} className={`choice-feedback is-${choiceFeedback.choice}`} role="status" aria-live="polite">
-          <div className="choice-feedback-content">
-            <span className="choice-feedback-icon" aria-hidden="true">
-              {choiceFeedback.choice === 'smash' ? <IconHeart size={64} fill="currentColor" /> : <IconThumbDown size={64} stroke={2.5} />}
-              {[0, 1, 2].map((index) => (
-                <span key={index} className={`choice-feedback-spark choice-feedback-spark-${index}`}>
-                  {choiceFeedback.choice === 'smash' ? <IconHeart size={17} fill="currentColor" /> : <IconThumbDown size={17} stroke={2.5} />}
-                </span>
-              ))}
-            </span>
-            <span className="choice-feedback-label">{choiceFeedback.choice === 'smash' ? 'Smash' : 'Pass'}</span>
-          </div>
-        </div>
+        <ChoiceFeedback key={choiceFeedback.sequence} choice={choiceFeedback.choice} duration={400} />
       )}
 
       <Container size="md" component="main" className="main-content" py="xl">

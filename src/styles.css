@@ -88,11 +88,11 @@
 .choice-feedback { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .choice-feedback.is-smash { color: var(--mantine-color-green-6); }
 .choice-feedback.is-pass { color: var(--mantine-color-red-6); }
-.choice-feedback-content { display: flex; flex-direction: column; align-items: center; animation: choice-feedback-pop 145ms cubic-bezier(.18, .8, .32, 1) both; }
-.choice-feedback-icon { position: relative; width: 76px; height: 76px; display: grid; place-items: center; }
-.choice-feedback-icon > svg { animation: choice-feedback-icon-pop 145ms cubic-bezier(.18, .8, .32, 1) both; filter: drop-shadow(0 3px 8px #0003); }
-.choice-feedback-label { margin-top: -3px; font-size: 15px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; animation: choice-feedback-label 145ms ease-out both; }
-.choice-feedback-spark { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; opacity: 0; animation: choice-feedback-float 145ms ease-out both; }
+.choice-feedback-content { display: flex; flex-direction: column; align-items: center; animation: choice-feedback-pop cubic-bezier(.18, .8, .32, 1) both; animation-duration: inherit; }
+.choice-feedback-icon { position: relative; width: 92px; height: 92px; display: grid; place-items: center; border: 3px solid currentColor; border-radius: 50%; background: var(--romance-panel); box-shadow: 0 12px 32px #0004; animation-duration: inherit; }
+.choice-feedback-icon > svg { animation: choice-feedback-icon-pop cubic-bezier(.18, .8, .32, 1) both; animation-duration: inherit; filter: drop-shadow(0 3px 8px #0003); }
+.choice-feedback-label { margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: var(--romance-panel); box-shadow: 0 4px 14px #0003; font-size: 15px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; animation: choice-feedback-label ease-out both; animation-duration: inherit; }
+.choice-feedback-spark { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; opacity: 0; animation: choice-feedback-float ease-out both; animation-duration: inherit; }
 .choice-feedback-spark-0 { --feedback-x: -48px; --feedback-y: -36px; --feedback-turn: -145deg; }
 .choice-feedback-spark-1 { --feedback-x: 0px; --feedback-y: -52px; --feedback-turn: 100deg; }
 .choice-feedback-spark-2 { --feedback-x: 48px; --feedback-y: -36px; --feedback-turn: 155deg; }
@@ -132,7 +132,7 @@
   .faction-card { transition: none; }
   .faction-card.is-smash, .faction-card.is-pass { animation: none; }
   .drag-spark { display: none; }
-  .choice-feedback-content { animation: choice-feedback-reduced 120ms ease-out both; }
+  .choice-feedback-content { animation: choice-feedback-reduced ease-out both; animation-duration: inherit; }
   .choice-feedback-icon > svg, .choice-feedback-label { animation: none; }
   .choice-feedback-spark { display: none; }
 }
