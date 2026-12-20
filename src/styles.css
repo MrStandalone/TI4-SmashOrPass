@@ -85,11 +85,44 @@
 .drag-spark-0 { --drift: -32px; --turn: -35deg; }
 .drag-spark-1 { --drift: 0px; --turn: 25deg; animation-delay: 100ms; }
 .drag-spark-2 { --drift: 32px; --turn: 40deg; animation-delay: 200ms; }
+.choice-feedback { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.choice-feedback.is-smash { color: var(--mantine-color-green-6); }
+.choice-feedback.is-pass { color: var(--mantine-color-red-6); }
+.choice-feedback-content { display: flex; flex-direction: column; align-items: center; animation: choice-feedback-pop 145ms cubic-bezier(.18, .8, .32, 1) both; }
+.choice-feedback-icon { position: relative; width: 76px; height: 76px; display: grid; place-items: center; }
+.choice-feedback-icon > svg { animation: choice-feedback-icon-pop 145ms cubic-bezier(.18, .8, .32, 1) both; filter: drop-shadow(0 3px 8px #0003); }
+.choice-feedback-label { margin-top: -3px; font-size: 15px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; animation: choice-feedback-label 145ms ease-out both; }
+.choice-feedback-spark { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; opacity: 0; animation: choice-feedback-float 145ms ease-out both; }
+.choice-feedback-spark-0 { --feedback-x: -48px; --feedback-y: -36px; --feedback-turn: -145deg; }
+.choice-feedback-spark-1 { --feedback-x: 0px; --feedback-y: -52px; --feedback-turn: 100deg; }
+.choice-feedback-spark-2 { --feedback-x: 48px; --feedback-y: -36px; --feedback-turn: 155deg; }
 .faction-artwork { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .artwork-placeholder { width: 100%; aspect-ratio: 4 / 5; background: var(--mantine-color-default-hover); }
 .footer-brand { color: var(--romance-accent); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 @keyframes smash-bounce { 50% { scale: 1.04; } }
 @keyframes pass-bounce { 50% { scale: 1.04; } }
+@keyframes choice-feedback-pop {
+  0% { opacity: 0; transform: scale(.35); }
+  24% { opacity: 1; transform: scale(1.12); }
+  58% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.72); }
+}
+@keyframes choice-feedback-icon-pop {
+  0% { transform: scale(.25) rotate(-18deg); }
+  30% { transform: scale(1.18) rotate(7deg); }
+  52% { transform: scale(1) rotate(0deg); }
+  100% { transform: scale(.78) rotate(8deg); }
+}
+@keyframes choice-feedback-label {
+  0%, 15% { opacity: 0; transform: translateY(7px) scale(.8); }
+  42% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-2px) scale(.9); }
+}
+@keyframes choice-feedback-float {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.45) rotate(0deg); }
+  22% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--feedback-x)), calc(-50% + var(--feedback-y))) scale(.75) rotate(var(--feedback-turn)); }
+}
 @keyframes drag-spark-float {
   0% { opacity: 0; transform: translate(-50%, 0) rotate(0deg) scale(.8); }
   20% { opacity: 1; }
@@ -99,6 +132,13 @@
   .faction-card { transition: none; }
   .faction-card.is-smash, .faction-card.is-pass { animation: none; }
   .drag-spark { display: none; }
+  .choice-feedback-content { animation: choice-feedback-reduced 120ms ease-out both; }
+  .choice-feedback-icon > svg, .choice-feedback-label { animation: none; }
+  .choice-feedback-spark { display: none; }
+}
+@keyframes choice-feedback-reduced {
+  0%, 100% { opacity: 0; }
+  30% { opacity: 1; }
 }
 @media (max-width: 700px) {
   .header-controls .local-label { display: none; }

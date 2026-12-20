@@ -140,6 +140,9 @@ function App() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [expansions, setExpansions] = useState<Expansion[]>(['base']);
+  const [choiceFeedback, setChoiceFeedback] = useState<{ choice: Choice; sequence: number } | null>(null);
+  const feedbackSequence = useRef(0);
+  const feedbackTimer = useRef<number | null>(null);
   const active = sessions.find((session) => session.id === selectedId);
   const initialCompleted = active ? Object.keys(active.choices).length : 0;
   const finished = !!active && initialCompleted === active.queue.length;
@@ -171,6 +174,10 @@ function App() {
     setReviewFilter(null);
   }, [selectedId, review]);
 
+  useEffect(() => () => {
+    if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current);
+  }, []);
+
   function persist(updated: Session[]) {
     if (storageError) return false;
     try {
@@ -197,9 +204,16 @@ function App() {
   function choose(choice: Choice) {
     if (!active || !current || review) return;
     if (choice === 'pass' && !canChoosePass) return;
-    persist(sessions.map((session) => session.id === active.id
+    const saved = persist(sessions.map((session) => session.id === active.id
       ? (finalRound ? recordFinalChoice(session, choice) : recordInitialChoice(session, choice))
       : session));
+    if (!saved) return;
+    if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current);
+    setChoiceFeedback({ choice, sequence: ++feedbackSequence.current });
+    feedbackTimer.current = window.setTimeout(() => {
+      setChoiceFeedback(null);
+      feedbackTimer.current = null;
+    }, 145);
   }
 
   function beginFinalRound() {
@@ -237,6 +251,22 @@ function App() {
           </Group>
         </Container>
       </header>
+
+      {choiceFeedback && (
+        <div key={choiceFeedback.sequence} className={`choice-feedback is-${choiceFeedback.choice}`} role="status" aria-live="polite">
+          <div className="choice-feedback-content">
+            <span className="choice-feedback-icon" aria-hidden="true">
+              {choiceFeedback.choice === 'smash' ? <IconHeart size={64} fill="currentColor" /> : <IconThumbDown size={64} stroke={2.5} />}
+              {[0, 1, 2].map((index) => (
+                <span key={index} className={`choice-feedback-spark choice-feedback-spark-${index}`}>
+                  {choiceFeedback.choice === 'smash' ? <IconHeart size={17} fill="currentColor" /> : <IconThumbDown size={17} stroke={2.5} />}
+                </span>
+              ))}
+            </span>
+            <span className="choice-feedback-label">{choiceFeedback.choice === 'smash' ? 'Smash' : 'Pass'}</span>
+          </div>
+        </div>
+      )}
 
       <Container size="md" component="main" className="main-content" py="xl">
         {storageError && <Alert color="red" title="Local storage unavailable" mb="xl">{storageError}</Alert>}
