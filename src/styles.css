@@ -71,7 +71,7 @@
 .faction-name { font-size: 29px; text-align: center; }
 .faction-quote { color: var(--romance-accent); font: italic 15px/1.5 Georgia, serif; text-align: center; }
 .faction-link { display: table; margin-left: auto; margin-right: auto; color: var(--romance-accent); }
-.faction-card.is-dragging { z-index: 1; cursor: grabbing; transition: none; }
+.faction-card.is-dragging { z-index: 1; cursor: grabbing; transition: none; will-change: transform; }
 .faction-card.is-dragging .faction-card-content { box-shadow: var(--mantine-shadow-lg); }
 .faction-card.is-smash { animation: smash-bounce 280ms ease-out; }
 .faction-card.is-pass { animation: pass-bounce 280ms ease-out; }

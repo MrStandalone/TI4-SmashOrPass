@@ -68,20 +68,31 @@ function FactionSwipeCard({ faction, completed, total, canChoosePass, disabled, 
   const pointerStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const latestOffset = useRef<{ x: number; y: number } | null>(null);
   const animationFrame = useRef<number | null>(null);
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
-  const dragVerdict = dragOffset && dragChoice(dragOffset.x, dragOffset.y);
-  const pendingChoice = dragVerdict === 'pass' && !canChoosePass ? null : dragVerdict;
+  const cardRef = useRef<HTMLDivElement>(null);
+  const pendingChoiceRef = useRef<Choice | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [pendingChoice, setPendingChoice] = useState<Choice | null>(null);
 
   useEffect(() => () => {
     if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
   }, []);
+
+  function setCardTransform(x: number, dragging: boolean) {
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.transform = `translateX(${dragTranslation(x)}px) rotate(${dragRotation(x)}deg) scale(${dragging ? 1.02 : 1})`;
+  }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (disabled || pointerStart.current || !event.isPrimary || event.button !== 0) return;
     if (event.target instanceof Element && event.target.closest('a, button')) return;
     pointerStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
     latestOffset.current = { x: 0, y: 0 };
-    setDragOffset({ x: 0, y: 0 });
+    pendingChoiceRef.current = null;
+    setPendingChoice(null);
+    if (cardRef.current) cardRef.current.style.transition = 'none';
+    setCardTransform(0, true);
+    setIsDragging(true);
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -94,7 +105,15 @@ function FactionSwipeCard({ faction, completed, total, canChoosePass, disabled, 
     if (animationFrame.current !== null) return;
     animationFrame.current = requestAnimationFrame(() => {
       animationFrame.current = null;
-      if (latestOffset.current) setDragOffset(latestOffset.current);
+      const offset = latestOffset.current;
+      if (!offset) return;
+      setCardTransform(offset.x, true);
+      const verdict = dragChoice(offset.x, offset.y);
+      const choice = verdict === 'pass' && !canChoosePass ? null : verdict;
+      if (choice !== pendingChoiceRef.current) {
+        pendingChoiceRef.current = choice;
+        setPendingChoice(choice);
+      }
     });
   }
 
@@ -105,7 +124,11 @@ function FactionSwipeCard({ faction, completed, total, canChoosePass, disabled, 
       cancelAnimationFrame(animationFrame.current);
       animationFrame.current = null;
     }
-    setDragOffset(null);
+    if (cardRef.current) cardRef.current.style.transition = 'transform 180ms ease-out';
+    setCardTransform(0, false);
+    pendingChoiceRef.current = null;
+    setPendingChoice(null);
+    setIsDragging(false);
   }
 
   function onPointerUp(event: PointerEvent<HTMLDivElement>) {
@@ -123,7 +146,7 @@ function FactionSwipeCard({ faction, completed, total, canChoosePass, disabled, 
   }
 
   return (
-    <div className={`faction-card${dragOffset !== null ? ' is-dragging' : ''}${pendingChoice ? ` is-${pendingChoice}` : ''}`} style={{ transform: `translateX(${dragTranslation(dragOffset?.x ?? 0)}px) rotate(${dragRotation(dragOffset?.x ?? 0)}deg) scale(${dragOffset ? 1.02 : 1})` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
+    <div ref={cardRef} className={`faction-card${isDragging ? ' is-dragging' : ''}${pendingChoice ? ` is-${pendingChoice}` : ''}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
       <Card withBorder padding="md" className="faction-card-content">
         <Card.Section><FactionArtwork faction={faction} /></Card.Section>
         <Text className="faction-category" mt="md">{expansionNames[faction.expansion]} · Faction {completed + 1} of {total}</Text>
