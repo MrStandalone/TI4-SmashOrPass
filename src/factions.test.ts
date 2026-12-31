@@ -2,6 +2,24 @@ import { describe, expect, it, vi } from 'vitest';
 import { chooseFactionQuote, factionQuotes } from './faction-quotes';
 import { factionById, factions } from './factions';
 
+describe('faction wiki links', () => {
+  it('provides a distinct Fandom page for every faction', () => {
+    expect(new Set(factions.map((faction) => faction.wikiUrl)).size).toBe(factions.length);
+    for (const faction of factions) {
+      const url = new URL(faction.wikiUrl);
+      expect(url.protocol).toBe('https:');
+      expect(url.hostname).toBe('twilight-imperium.fandom.com');
+      expect(url.pathname).toMatch(/^\/wiki\/.+/);
+    }
+  });
+
+  it('uses the specific wiki titles where they differ from display names', () => {
+    expect(factionById['sardakk-n-orr'].wikiUrl).toBe('https://twilight-imperium.fandom.com/wiki/Sardakk_N%27orr');
+    expect(factionById['the-vuil-raith-cabal'].wikiUrl).toBe('https://twilight-imperium.fandom.com/wiki/The_Vuil%27Raith_Cabal');
+    expect(factionById['the-firmament'].wikiUrl).toBe('https://twilight-imperium.fandom.com/wiki/The_Firmament_/_The_Obsidian');
+  });
+});
+
 describe('faction artwork', () => {
   it('maps every faction to a distinct image', () => {
     const withImages = factions.filter((faction) => faction.image);
