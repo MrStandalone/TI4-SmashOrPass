@@ -8,7 +8,7 @@ import {
   IconArrowLeft, IconArrowRight, IconExternalLink, IconHeart, IconMoon, IconPlus, IconSparkles, IconSun, IconThumbDown, IconTrash,
 } from '@tabler/icons-react';
 import { chooseFactionQuote } from './faction-quotes';
-import { expansionNames, factionById, factions, type Expansion, type Faction, wikiUrl } from './factions';
+import { expansionNames, factionById, factions, type Expansion, type Faction } from './factions';
 import { canPass, createSession, factionChoiceHistory, finalRoundComplete, loadSessions, nextFactionId, recordFinalChoice, recordInitialChoice, remainingFinalists, startFinalRound, STORAGE_KEY, type Choice, type Session } from './sessions';
 import { dragChoice, dragRotation, dragTranslation } from './swipe';
 
@@ -152,7 +152,7 @@ function FactionSwipeCard({ faction, completed, total, canChoosePass, disabled, 
         <Text className="faction-category" mt="md">{expansionNames[faction.expansion]} · Faction {completed + 1} of {total}</Text>
         <Title order={2} mt="xs" className="faction-name">{faction.name}</Title>
         <FactionQuote faction={faction} />
-        <Anchor className="faction-link" href={wikiUrl(faction.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Get to know them <IconExternalLink size={14} /></Anchor>
+        <Anchor className="faction-link" href={faction.wikiUrl} target="_blank" rel="noreferrer" size="sm" mt="xs">Get to know them <IconExternalLink size={14} /></Anchor>
         <Group grow mt="lg">
           <Button variant="default" leftSection={<IconThumbDown size={18} />} onClick={() => onChoose('pass')} disabled={disabled || !canChoosePass}>Pass</Button>
           <Button color="green" leftSection={<IconHeart size={18} />} onClick={() => onChoose('smash')} disabled={disabled}>Smash</Button>
@@ -386,7 +386,7 @@ function App() {
                       <Card.Section><FactionArtwork faction={faction} /></Card.Section>
                       <Text size="sm" c="dimmed" mt="md">{expansionNames[faction.expansion]}</Text>
                       <Title order={3} mt="xs">{faction.name}</Title>
-                      <Anchor href={wikiUrl(faction.name)} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
+                      <Anchor href={faction.wikiUrl} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
                     </Card>;
                   })}
                 </SimpleGrid>
@@ -415,7 +415,7 @@ function App() {
                             </Badge>
                           ))}</Group>
                         </div>
-                        <ActionIcon component="a" href={wikiUrl(faction.name)} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label={`Read about ${faction.name} on the wiki`}><IconExternalLink size={17} /></ActionIcon>
+                        <ActionIcon component="a" href={faction.wikiUrl} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label={`Read about ${faction.name} on the wiki`}><IconExternalLink size={17} /></ActionIcon>
                       </Group>
                     </Paper>;
                   })}</Stack>
