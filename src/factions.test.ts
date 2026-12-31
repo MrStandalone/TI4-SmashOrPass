@@ -2,6 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { chooseFactionQuote, factionQuotes } from './faction-quotes';
 import { factionById, factions } from './factions';
 
+describe('faction complexity', () => {
+  it('provides a 1-to-3 complexity rating for every faction', () => {
+    for (const faction of factions) {
+      expect([1, 2, 3]).toContain(faction.complexity);
+    }
+  });
+});
+
 describe('faction wiki links', () => {
   it('provides a distinct Fandom page for every faction', () => {
     expect(new Set(factions.map((faction) => faction.wikiUrl)).size).toBe(factions.length);

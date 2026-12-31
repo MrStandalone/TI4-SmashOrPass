@@ -30,6 +30,16 @@ function FactionQuote({ faction }: { faction: Faction }) {
   return <Text className="faction-quote" mt="sm">&ldquo;{quote}&rdquo;</Text>;
 }
 
+function ComplexityRating({ faction, size = 'sm' }: { faction: Faction; size?: 'sm' | 'md' }) {
+  const stars = `${'★'.repeat(faction.complexity)}${'☆'.repeat(3 - faction.complexity)}`;
+  return (
+    <Text className="complexity-rating" size={size} c="dimmed" ta="center" aria-label={`Complexity: ${faction.complexity} out of 3 stars`}>
+      <span aria-hidden="true" className="complexity-stars">{stars}</span>
+      <span className="complexity-label"> Complexity</span>
+    </Text>
+  );
+}
+
 function ChoiceFeedback({ choice, duration }: { choice: Choice; duration: number }) {
   const [visible, setVisible] = useState(true);
 
@@ -151,6 +161,7 @@ function FactionSwipeCard({ faction, completed, total, canChoosePass, disabled, 
         <Card.Section><FactionArtwork faction={faction} /></Card.Section>
         <Text className="faction-category" mt="md">{expansionNames[faction.expansion]} · Faction {completed + 1} of {total}</Text>
         <Title order={2} mt="xs" className="faction-name">{faction.name}</Title>
+        <ComplexityRating faction={faction} size="md" />
         <FactionQuote faction={faction} />
         <Anchor className="faction-link" href={faction.wikiUrl} target="_blank" rel="noreferrer" size="sm" mt="xs">Get to know them <IconExternalLink size={14} /></Anchor>
         <Group grow mt="lg">
@@ -386,6 +397,7 @@ function App() {
                       <Card.Section><FactionArtwork faction={faction} /></Card.Section>
                       <Text size="sm" c="dimmed" mt="md">{expansionNames[faction.expansion]}</Text>
                       <Title order={3} mt="xs">{faction.name}</Title>
+                      <ComplexityRating faction={faction} size="md" />
                       <Anchor href={faction.wikiUrl} target="_blank" rel="noreferrer" size="sm" mt="xs">Read about this faction <IconExternalLink size={14} /></Anchor>
                     </Card>;
                   })}
